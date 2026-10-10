@@ -48,6 +48,36 @@
   pointer-events: none;
 }
 
+/* Floating Horizontal Mode Button */
+#pc-floating-orient-btn {
+  position: fixed;
+  right: 18px;
+  bottom: 84px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(45, 48, 57, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  cursor: pointer;
+  z-index: 99980;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+#pc-floating-orient-btn:active {
+  transform: scale(0.92);
+  background: rgba(49, 130, 206, 0.95);
+}
+
 /* Keyboard Overlay Container */
 #pc-keyboard-container {
   position: fixed;

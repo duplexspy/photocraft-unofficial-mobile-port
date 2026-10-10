@@ -423,6 +423,7 @@ pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, shown: &[Group], mut bod
                     .id_salt(("dock-scroll", g.key(), tab))
                     .max_height(inner)
                     .auto_shrink([false, false])
+                    .scroll_source(egui::containers::scroll_area::ScrollSource::ALL)
                     .show(ui, |ui| body(app, ui, g, tab));
             }
         });

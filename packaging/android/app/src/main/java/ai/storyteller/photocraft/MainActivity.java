@@ -52,12 +52,14 @@ public class MainActivity extends Activity {
     private int touchSlop;
     private long btnDownTime = 0;
 
+    private boolean isHorizontalLocked = false;
+
     @SuppressLint({"SetJavaScriptEnabled", "ClickableViewAccessibility"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Enable vertical (portrait) and landscape orientations dynamically
+        // Enable vertical and horizontal orientations
         try {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
         } catch (Exception e) {
@@ -79,6 +81,12 @@ public class MainActivity extends Activity {
         // - nosw: disables service worker precaching (bundled locally in APK)
         // - webgl: enforces WebGL2 presentation backend for 100% Android WebView compatibility
         webView.loadUrl(BASE_URL + "index.html?nosw&webgl");
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        hideSystemUI();
     }
 
     @Override
@@ -433,6 +441,32 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void onAppReady() {
             Log.i(TAG, "[JS] PhotoCraft canvas is ready and running!");
+        }
+
+        @JavascriptInterface
+        public void setHorizontalMode(boolean enable) {
+            runOnUiThread(() -> {
+                isHorizontalLocked = enable;
+                if (enable) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                } else {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+                }
+                hideSystemUI();
+                Log.i(TAG, "Screen orientation: " + (enable ? "Horizontal Mode" : "Auto Sensor"));
+            });
+        }
+
+        @JavascriptInterface
+        public void toggleHorizontalMode() {
+            runOnUiThread(() -> {
+                setHorizontalMode(!isHorizontalLocked);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean isHorizontalMode() {
+            return isHorizontalLocked;
         }
     }
 }

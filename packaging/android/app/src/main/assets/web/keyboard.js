@@ -145,6 +145,19 @@
   }
 
   // Build UI
+  function toggleHorizontalMode() {
+    if (window.AndroidBridge && window.AndroidBridge.toggleHorizontalMode) {
+      window.AndroidBridge.toggleHorizontalMode();
+    } else if (screen.orientation && screen.orientation.lock) {
+      if (screen.orientation.type.startsWith('portrait')) {
+        screen.orientation.lock('landscape').catch(() => {});
+      } else {
+        screen.orientation.unlock();
+      }
+    }
+  }
+  window.toggleHorizontalMode = toggleHorizontalMode;
+
   function createKeyboardUI() {
     if (document.getElementById('pc-keyboard-container')) return;
 
@@ -157,9 +170,13 @@
     header.className = 'pc-kb-header';
     header.innerHTML = `
       <div class="pc-kb-header-left">
-        <span>PhotoCraft Pocket Chiclet Keyboard</span>
+        <span>PhotoCraft Pocket</span>
+        <span style="color:#718096;font-size:10px;font-weight:normal;">by duplexspy</span>
+        <a href="https://discord.gg/xyTRSa9SK" target="_blank" style="color:#7289da;text-decoration:none;font-size:10px;padding:1px 5px;background:rgba(114,137,218,0.2);border-radius:3px;font-weight:normal;">Discord</a>
+        <a href="https://t.me/+hAhK5AnoAvI3Y2U1" target="_blank" style="color:#29b6f6;text-decoration:none;font-size:10px;padding:1px 5px;background:rgba(41,182,246,0.2);border-radius:3px;font-weight:normal;">Telegram</a>
       </div>
       <div class="pc-kb-header-right">
+        <button class="pc-kb-header-btn" id="pc-kb-btn-rotate" title="Toggle Full Screen Horizontal Mode">⛶ Horizontal Mode</button>
         <button class="pc-kb-header-btn" id="pc-kb-btn-trans">50% Trans</button>
         <button class="pc-kb-header-btn" id="pc-kb-btn-close">✕ Close</button>
       </div>
@@ -185,6 +202,7 @@
     document.body.appendChild(container);
 
     // Header events
+    document.getElementById('pc-kb-btn-rotate').addEventListener('click', toggleHorizontalMode);
     document.getElementById('pc-kb-btn-close').addEventListener('click', hideVirtualKeyboard);
     document.getElementById('pc-kb-btn-trans').addEventListener('click', () => {
       state.transparent = !state.transparent;
@@ -270,27 +288,27 @@
   function renderShortcutsTab(body) {
     const rows = [
       [
+        { name: '⛶ Horizontal Mode', combo: 'Screen Rotate' },
         { name: 'Undo', combo: 'Ctrl+Z' },
         { name: 'Redo', combo: 'Ctrl+Y' },
         { name: 'Deselect', combo: 'Ctrl+D' },
-        { name: 'Duplicate Layer', combo: 'Ctrl+J' },
       ],
       [
+        { name: 'Duplicate Layer', combo: 'Ctrl+J' },
         { name: 'Free Transform', combo: 'Ctrl+T' },
         { name: 'Fit Canvas', combo: 'Ctrl+0' },
         { name: '100% Zoom', combo: 'Ctrl+1' },
-        { name: 'New Layer', combo: 'Ctrl+Shift+N' },
       ],
       [
+        { name: 'New Layer', combo: 'Ctrl+Shift+N' },
         { name: 'Merge Down', combo: 'Ctrl+E' },
         { name: 'Select All', combo: 'Ctrl+A' },
         { name: 'Invert', combo: 'Ctrl+I' },
-        { name: 'Levels', combo: 'Ctrl+L' },
       ],
       [
-        { name: 'Curves', combo: 'Ctrl+M' },
         { name: 'Save', combo: 'Ctrl+S' },
-        { name: 'Cut', combo: 'Ctrl+X' },
+        { name: 'Levels', combo: 'Ctrl+L' },
+        { name: 'Curves', combo: 'Ctrl+M' },
         { name: 'Copy', combo: 'Ctrl+C' },
         { name: 'Paste', combo: 'Ctrl+V' },
       ]
@@ -303,7 +321,13 @@
         const keyEl = document.createElement('div');
         keyEl.className = 'pc-key pc-shortcut-btn';
         keyEl.innerHTML = `<span class="pc-key-main">${btn.name}</span><span class="pc-key-sub">${btn.combo}</span>`;
-        keyEl.addEventListener('click', () => sendCombo(btn.combo));
+        keyEl.addEventListener('click', () => {
+          if (btn.combo === 'Screen Rotate') {
+            toggleHorizontalMode();
+          } else {
+            sendCombo(btn.combo);
+          }
+        });
         rowEl.appendChild(keyEl);
       });
       body.appendChild(rowEl);
@@ -447,11 +471,69 @@
     }
   }
 
+  function createFloatingOrientationButton() {
+    if (document.getElementById('pc-floating-orient-btn')) return;
+    const btn = document.createElement('div');
+    btn.id = 'pc-floating-orient-btn';
+    btn.title = 'Toggle Horizontal Mode';
+    btn.innerHTML = `<span style="font-size:18px;display:flex;align-items:center;justify-content:center;">⛶</span>`;
+    btn.addEventListener('click', toggleHorizontalMode);
+    document.body.appendChild(btn);
+  }
+
+  // 2-Finger Touch Drag Scrolling helper for mobile touchscreens
+  (function initTouchScroll() {
+    let lastTouchX = null;
+    let lastTouchY = null;
+
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches.length >= 2) {
+        lastTouchX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        lastTouchY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      } else {
+        lastTouchX = null;
+        lastTouchY = null;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length >= 2 && lastTouchX !== null && lastTouchY !== null) {
+        const curX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const curY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        const dx = curX - lastTouchX;
+        const dy = curY - lastTouchY;
+        lastTouchX = curX;
+        lastTouchY = curY;
+
+        // Dispatch synthetic wheel event on canvas to scroll
+        const canvas = getCanvas();
+        if (canvas) {
+          const wheelEvt = new WheelEvent('wheel', {
+            clientX: curX,
+            clientY: curY,
+            deltaX: -dx * 1.5,
+            deltaY: -dy * 1.5,
+            deltaMode: 0,
+            bubbles: true,
+            cancelable: true
+          });
+          canvas.dispatchEvent(wheelEvt);
+        }
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      lastTouchX = null;
+      lastTouchY = null;
+    });
+  })();
+
   window.toggleVirtualKeyboard = toggleVirtualKeyboard;
   window.showVirtualKeyboard = showVirtualKeyboard;
   window.hideVirtualKeyboard = hideVirtualKeyboard;
 
   window.addEventListener('DOMContentLoaded', () => {
     createKeyboardUI();
+    createFloatingOrientationButton();
   });
 })();

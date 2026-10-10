@@ -118,19 +118,19 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
             if !interactive {
                 ui.disable();
             }
-            sizing = ui.is_sizing_pass();
-            ui.set_min_width(380.0);
+            let avail_w = (ctx.content_rect().width() - 24.0).max(280.0);
+            ui.set_min_width(380.0_f32.min(avail_w));
             let wide = crate::prefs_ui::width(&d.fields, (ctx.content_rect().width() - 48.0).max(380.0));
             if let Some(w) = wide {
-                ui.set_min_width(w.min(460.0));
+                ui.set_min_width(w.min(460.0).min(avail_w));
             }
             if d.kind == DialogKind::NewDocument {
-                ui.set_min_width(800.0);
+                ui.set_min_width(800.0_f32.min(avail_w));
             }
             // The About window: room for the contributor table, the same width on every tab.
             let about_tabs = d.kind == DialogKind::About && d.fields.get("systemInfo").and_then(Value::as_bool) != Some(true);
             if about_tabs {
-                ui.set_min_width(700.0);
+                ui.set_min_width(700.0_f32.min(avail_w));
             }
             ui.set_max_width(wide.unwrap_or(if d.kind == DialogKind::NewDocument {
                 800.0
@@ -140,13 +140,13 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
                 600.0
             } else {
                 440.0
-            }));
+            }).min(avail_w));
             if let Some(w) = crate::file_ui::dialog_width(&d.fields) {
-                ui.set_min_width(w);
-                ui.set_max_width(w);
+                ui.set_min_width(w.min(avail_w));
+                ui.set_max_width(w.min(avail_w));
             }
             if color_picker {
-                ui.set_width(crate::color_picker_ui::CONTENT_WIDTH);
+                ui.set_width(crate::color_picker_ui::CONTENT_WIDTH.min(avail_w));
             }
             let label = egui::Label::new(egui::RichText::new(&title).font(crate::theme::semibold(15.0))).selectable(false);
             let t = if crate::color_picker_ui::owns(&fields) { ui.add_sized(egui::vec2(ui.available_width(), 22.0), label).rect } else { ui.add(label).rect };
@@ -157,78 +157,81 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
             ui.add_space(4.0);
             crate::widgets::hairline(ui);
             ui.add_space(8.0);
-            match d.kind {
-                DialogKind::NewDocument => crate::new_doc_ui::body(app, ui, &mut fields),
-                DialogKind::About if fields.get("systemInfo").and_then(Value::as_bool) == Some(true) => {
-                    let lines = crate::gpu_status::system_info(app);
-                    for l in &lines {
-                        ui.add(egui::Label::new(egui::RichText::new(l).font(crate::theme::mono(12.0))).selectable(true));
-                    }
-                    ui.add_space(8.0);
-                    if crate::widgets::secondary_button(ui, tl!("Copy"), 84.0).clicked() {
-                        ui.ctx().copy_text(lines.join("\n"));
-                    }
-                }
-                DialogKind::About => {
-                    // Tabs About · Contributors · Models (craftrules standards/contributors.md). The
-                    // tab is a dialog field, so automation can switch it with `ui.dialog.set`.
-                    let tab = about_tab(&fields);
-                    let mut chosen = tab;
-                    ui.horizontal(|ui| {
-                        for (key, label) in [("about", tl!("About")), ("contributors", tl!("Contributors")), ("models", tl!("Models"))] {
-                            if crate::widgets::pill_tab(ui, label, tab == key).clicked() {
-                                chosen = key;
+            let room = (ctx.content_rect().height() - DIALOG_CHROME).max(120.0);
+            egui::ScrollArea::both()
+                .id_salt(id.with("body-scroll"))
+                .max_height(room)
+                .auto_shrink([true, true])
+                .scroll_source(egui::containers::scroll_area::ScrollSource::ALL)
+                .show(ui, |ui| {
+                    match d.kind {
+                        DialogKind::NewDocument => crate::new_doc_ui::body(app, ui, &mut fields),
+                        DialogKind::About if fields.get("systemInfo").and_then(Value::as_bool) == Some(true) => {
+                            let lines = crate::gpu_status::system_info(app);
+                            for l in &lines {
+                                ui.add(egui::Label::new(egui::RichText::new(l).font(crate::theme::mono(12.0))).selectable(true));
+                            }
+                            ui.add_space(8.0);
+                            if crate::widgets::secondary_button(ui, tl!("Copy"), 84.0).clicked() {
+                                ui.ctx().copy_text(lines.join("\n"));
                             }
                         }
-                    });
-                    if chosen != tab {
-                        fields.insert("tab".into(), json!(chosen));
+                        DialogKind::About => {
+                            // Tabs About · Contributors · Models (craftrules standards/contributors.md). The
+                            // tab is a dialog field, so automation can switch it with `ui.dialog.set`.
+                            let tab = about_tab(&fields);
+                            let mut chosen = tab;
+                            ui.horizontal(|ui| {
+                                for (key, label) in [("about", tl!("About")), ("contributors", tl!("Contributors")), ("models", tl!("Models"))] {
+                                    if crate::widgets::pill_tab(ui, label, tab == key).clicked() {
+                                        chosen = key;
+                                    }
+                                }
+                            });
+                            if chosen != tab {
+                                fields.insert("tab".into(), json!(chosen));
+                            }
+                            ui.add_space(8.0);
+                            about_tab_body(app, ui, chosen);
+                        }
+                        DialogKind::Command if crate::fill_ui::owns(&fields) => crate::fill_ui::body(app, ui, &mut fields),
+                        DialogKind::Command if crate::stroke_ui::owns(&fields) => crate::stroke_ui::body(ui, &mut fields),
+                        DialogKind::Command if crate::shape_dialog::owns(&fields) => crate::shape_dialog::body(app, ui, &mut fields),
+                        DialogKind::Command if crate::delete_layer_prompt::owns(&fields) => crate::delete_layer_prompt::body(ui, &mut fields),
+                        DialogKind::Command if crate::rasterize_prompt::owns(&fields) => crate::rasterize_prompt::body(ui, &fields),
+                        DialogKind::Command if crate::variables_ui::owns(&fields) => crate::variables_ui::body(app, ui, &mut fields),
+                        DialogKind::Command if crate::file_ui::owns(&fields) => crate::file_ui::body(app, ui, &mut fields),
+                        DialogKind::Command if crate::color_picker_ui::owns(&fields) => {
+                            outcome = crate::color_picker_ui::body(ui, &mut fields);
+                            crate::color_picker_ui::take_add_swatch(app, &mut fields);
+                        }
+                        DialogKind::Command if crate::color_range_ui::owns(&fields) => crate::color_range_ui::body(app, ui, &mut fields),
+                        DialogKind::Command if crate::prefs_ui::owns(&fields) => crate::prefs_ui::body(app, ui, &mut fields),
+                        DialogKind::Command if fields.contains_key("__export") => crate::export_dialog::body(app, ui, &mut fields),
+                        DialogKind::Command if fields.contains_key("__sizing") => crate::sizing::body(ui, &mut fields),
+                        DialogKind::Command if crate::adjust_dialog::owns(&fields) => crate::adjust_dialog::body(app, ui, &mut fields),
+                        DialogKind::Command if fields.contains_key("__filter") => {
+                            // Color Settings: the monitor profile in use can change while it is open.
+                            if fields.get("__command").and_then(Value::as_str) == Some("edit.colorSettings") {
+                                fields.insert("__note".into(), Value::String(crate::monitor_status::note(app)));
+                            }
+                            let focused = id.with("first-field");
+                            let first = !ui.is_sizing_pass() && !ctx.data(|m| m.get_temp::<bool>(focused).unwrap_or(false));
+                            if first {
+                                ctx.data_mut(|m| m.insert_temp(focused, true));
+                            }
+                            crate::widgets::focus_first_field(ctx, first);
+                            crate::filter_dialog::body(ui, &mut fields);
+                            crate::widgets::focus_first_field(ctx, false);
+                        }
+                        DialogKind::Command if fields.contains_key("__form") => crate::view_cmds::form_body(ui, &mut fields),
+                        DialogKind::Command => {}
+                        DialogKind::LayerStyle => crate::layer_style::body(app, ui, &mut fields),
+                        DialogKind::Error => {
+                            ui.label(fields.get("message").and_then(Value::as_str).unwrap_or("Error"));
+                        }
                     }
-                    ui.add_space(8.0);
-                    about_tab_body(app, ui, chosen);
-                }
-                DialogKind::Command if crate::fill_ui::owns(&fields) => crate::fill_ui::body(app, ui, &mut fields),
-                DialogKind::Command if crate::stroke_ui::owns(&fields) => crate::stroke_ui::body(ui, &mut fields),
-                DialogKind::Command if crate::shape_dialog::owns(&fields) => crate::shape_dialog::body(app, ui, &mut fields),
-                DialogKind::Command if crate::delete_layer_prompt::owns(&fields) => crate::delete_layer_prompt::body(ui, &mut fields),
-                DialogKind::Command if crate::rasterize_prompt::owns(&fields) => crate::rasterize_prompt::body(ui, &fields),
-                DialogKind::Command if crate::variables_ui::owns(&fields) => crate::variables_ui::body(app, ui, &mut fields),
-                DialogKind::Command if crate::file_ui::owns(&fields) => crate::file_ui::body(app, ui, &mut fields),
-                DialogKind::Command if crate::color_picker_ui::owns(&fields) => {
-                    outcome = crate::color_picker_ui::body(ui, &mut fields);
-                    crate::color_picker_ui::take_add_swatch(app, &mut fields);
-                }
-                DialogKind::Command if crate::color_range_ui::owns(&fields) => crate::color_range_ui::body(app, ui, &mut fields),
-                DialogKind::Command if crate::prefs_ui::owns(&fields) => crate::prefs_ui::body(app, ui, &mut fields),
-                DialogKind::Command if fields.contains_key("__export") => crate::export_dialog::body(app, ui, &mut fields),
-                DialogKind::Command if fields.contains_key("__sizing") => crate::sizing::body(ui, &mut fields),
-                DialogKind::Command if crate::adjust_dialog::owns(&fields) => crate::adjust_dialog::body(app, ui, &mut fields),
-                DialogKind::Command if fields.contains_key("__filter") => {
-                    // Color Settings: the monitor profile in use can change while it is open.
-                    if fields.get("__command").and_then(Value::as_str) == Some("edit.colorSettings") {
-                        fields.insert("__note".into(), Value::String(crate::monitor_status::note(app)));
-                    }
-                    // Long parameter lists (Flame, Lighting Effects) scroll, so the title and the
-                    // OK / Cancel buttons stay inside a small window.
-                    let room = (ctx.content_rect().height() - DIALOG_CHROME).max(120.0);
-                    // Photoshop opens a value dialog on its first number, selected: typing
-                    // replaces it and Enter applies it (#1757). Once, on the first laid-out frame.
-                    let focused = id.with("first-field");
-                    let first = !ui.is_sizing_pass() && !ctx.data(|m| m.get_temp::<bool>(focused).unwrap_or(false));
-                    if first {
-                        ctx.data_mut(|m| m.insert_temp(focused, true));
-                    }
-                    crate::widgets::focus_first_field(ctx, first);
-                    egui::ScrollArea::vertical().id_salt(id.with("body")).max_height(room).show(ui, |ui| crate::filter_dialog::body(ui, &mut fields));
-                    crate::widgets::focus_first_field(ctx, false);
-                }
-                DialogKind::Command if fields.contains_key("__form") => crate::view_cmds::form_body(ui, &mut fields),
-                DialogKind::Command => {}
-                DialogKind::LayerStyle => crate::layer_style::body(app, ui, &mut fields),
-                DialogKind::Error => {
-                    ui.label(fields.get("message").and_then(Value::as_str).unwrap_or("Error"));
-                }
-            }
+                });
             if crate::color_picker_ui::owns(&fields) {
                 if interactive && outcome.is_none() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     outcome = Some(true);
@@ -351,11 +354,15 @@ fn about_tab_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, tab: &str) {
         "contributors" => crate::credits::contributors_ui(app, ui),
         "models" => crate::credits::models_ui(ui),
         _ => {
-            ui.label(tl!("PhotoCraft — an open-source, native image editor written in Rust."));
+            ui.label(tl!("PhotoCraft Pocket — an open-source, mobile image editor written in Rust."));
             ui.label(crate::i18n::fmt(tl!("Version {version}"), &[("version", &photocraft_engine::build_info::long_version())]));
+            ui.add_space(8.0);
+            ui.label(egui::RichText::new("Unofficial mobile port by duplexspy").strong());
             ui.add_space(12.0);
             ui.vertical_centered(|ui| {
                 crate::links::discord_button(app, ui, 220.0);
+                ui.add_space(6.0);
+                crate::links::telegram_button(app, ui, 220.0);
                 ui.add_space(8.0);
                 crate::links::link_row(app, ui);
             });
@@ -383,7 +390,7 @@ pub fn title(d: &Dialog) -> String {
     match d.kind {
         DialogKind::NewDocument => "New Document".into(),
         DialogKind::About if d.fields.get("systemInfo").and_then(Value::as_bool) == Some(true) => "System Info".into(),
-        DialogKind::About => "About PhotoCraft".into(),
+        DialogKind::About => "About PhotoCraft Pocket".into(),
         DialogKind::LayerStyle => "Layer Style".into(),
         DialogKind::Command => d.fields.get("__label").and_then(Value::as_str).unwrap_or("Command").trim_end_matches('…').to_string(),
         DialogKind::Error => "Error".into(),
