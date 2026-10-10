@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#262626">
+  <meta name="description" content="PhotoCraft Pocket: professional image and photo editing on mobile">
+  <title>PhotoCraft Pocket</title>
+  <link rel="icon" href="icon-256.png" type="image/png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-256.png">
+  <link rel="stylesheet" href="keyboard.css">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #262626;
+      touch-action: none;
+    }
+    #photocraft_canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+    }
+    #photocraft_loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 20px;
+      text-align: center;
+      color: #b8b8b8;
+      font: 14px/1.5 system-ui, -apple-system, sans-serif;
+      pointer-events: none;
+      z-index: 100;
+    }
+    #photocraft_loading img {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+    #photocraft_loading .title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    #photocraft_loading .status {
+      font-size: 13px;
+      color: #9ea2b0;
+    }
+    #photocraft_loading .err {
+      color: #ff8a7a;
+      white-space: pre-wrap;
+      max-width: 70ch;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="photocraft_canvas"></canvas>
+
+  <div id="photocraft_loading">
+    <img src="icon-256.png" alt="PhotoCraft Pocket">
+    <div class="title">PhotoCraft Pocket</div>
+    <div id="loading_status" class="status">Loading PhotoCraft engine…</div>
+    <div id="loading_substatus" class="status" style="font-size: 11px; opacity: 0.8;">Preparing WebAssembly runtime…</div>
+  </div>
+
+  <script type="module">
+    import init from "./photocraft_web.js";
+
+    const setStatus = (msg) => {
+      const el = document.getElementById("loading_status");
+      if (el) el.textContent = msg;
+      console.log("[PhotoCraft-Init]", msg);
+      if (window.AndroidBridge && window.AndroidBridge.log) {
+        window.AndroidBridge.log("step", msg);
+      }
+    };
+
+    window.addEventListener("error", (ev) => {
+      console.error("[UncaughtError]", ev.message, ev.filename, ev.lineno, ev.error);
+      if (window.AndroidBridge && window.AndroidBridge.reportError) {
+        window.AndroidBridge.reportError(ev.message || "Uncaught Error", ev.error ? (ev.error.stack || String(ev.error)) : `${ev.filename}:${ev.lineno}`);
+      }
+    });
+
+    window.addEventListener("unhandledrejection", (ev) => {
+      console.error("[UnhandledRejection]", ev.reason);
+      if (window.AndroidBridge && window.AndroidBridge.reportError) {
+        window.AndroidBridge.reportError("Unhandled Rejection", ev.reason ? (ev.reason.stack || String(ev.reason)) : "Promise rejected");
+      }
+    });
+
+    async function launch() {
+      try {
+        setStatus("Loading WebAssembly module…");
+        const wasmUrl = new URL("photocraft_web_bg.wasm", location.href);
+        let module;
+        try {
+          module = await WebAssembly.compileStreaming(fetch(wasmUrl));
+        } catch (streamErr) {
+          console.warn("compileStreaming fallback:", streamErr);
+          setStatus("Compiling WebAssembly module…");
+          const resp = await fetch(wasmUrl);
+          const bytes = await resp.arrayBuffer();
+          module = await WebAssembly.compile(bytes);
+        }
+
+        setStatus("Initializing PhotoCraft runtime…");
+        await init({ module_or_path: module });
+        module = null; // free compilation memory buffer
+
+        setStatus("Starting PhotoCraft workspace…");
+        // Remove loading overlay once app starts
+        const loading = document.getElementById("photocraft_loading");
+        if (loading) {
+          setTimeout(() => {
+            if (loading.parentNode) loading.remove();
+          }, 800);
+        }
+
+        if (window.AndroidBridge && window.AndroidBridge.onAppReady) {
+          window.AndroidBridge.onAppReady();
+        }
+      } catch (err) {
+        console.error("PhotoCraft startup error:", err);
+        const errMsg = (err && (err.stack || err.message)) ? String(err.stack || err.message) : String(err);
+        if (window.AndroidBridge && window.AndroidBridge.reportError) {
+          window.AndroidBridge.reportError(String(err), errMsg);
+        }
+        const st = document.getElementById("loading_status");
+        if (st) {
+          st.className = "err";
+          st.textContent = "PhotoCraft failed to start:\n" + errMsg;
+        }
+        const sub = document.getElementById("loading_substatus");
+        if (sub) {
+          sub.innerHTML = "<div style='display:flex;gap:10px;margin-top:14px;pointer-events:auto;'>" +
+            "<button onclick='location.reload()' style='padding:8px 18px;background:#3182ce;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;'>Retry</button>" +
+            "<button onclick='location.href=\"index.html?nosw&webgl&cpu\"' style='padding:8px 18px;background:#444;color:#eee;border:1px solid #666;border-radius:6px;cursor:pointer;'>CPU Fallback</button>" +
+            "</div>";
+        }
+      }
+    }
+
+    launch();
+  </script>
+  <script src="keyboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#262626</color>
+    <color name="primary_accent">#3182ce</color>
+    <color name="text_light">#e3e3e3</color>
+</resources>
