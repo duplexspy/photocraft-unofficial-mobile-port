@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/latest"><img src="https://img.shields.io/badge/Release-v0.6.0--pocket-blue?style=for-the-badge&logo=android" alt="Release"></a>
+  <a href="https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/latest"><img src="https://img.shields.io/badge/Release-v0.23.1--pocket-blue?style=for-the-badge&logo=android" alt="Release"></a>
   <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-green?style=for-the-badge&logo=android" alt="Android">
   <img src="https://img.shields.io/badge/Port%20By-duplexspy-purple?style=for-the-badge" alt="duplexspy">
   <img src="https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-orange?style=for-the-badge" alt="License">
@@ -34,6 +34,11 @@
 ### 🔄 Dynamic Vertical (Portrait) & Landscape Mode
 * **Full Orientation Support (`fullSensor`)**: Unlike standard desktop ports locked to landscape, PhotoCraft Pocket dynamically adapts to both **vertical portrait mode** on handheld smartphones and **horizontal landscape mode** on tablets and foldables.
 * **Responsive Canvas & UI**: Tool palettes, layers panel, and canvas automatically adjust to vertical mobile screen aspect ratios.
+* **Dynamic DPI Scaling Modal**: Switch scaling on the fly (100%, 125%, 150%, 175%, 200%) via long-press on Back or touch header controls.
+
+### 🖼️ Magic-Byte Sniffing & MediaStore Export Fixes
+* **Photoshop PSD Project Sniffing**: Automatically identifies native layered project files (`8BPS` magic bytes) and assigns `.psd` (`image/vnd.adobe.photoshop`), preventing corrupted file errors when viewing saved files in Android image galleries.
+* **Accurate Image Exporting**: Flattens and registers PNG, JPG, WebP, and GIF exports with correct system MIME types and filenames directly into Android's public `Downloads` directory.
 
 ### ⌨️ Chiclet Virtual Laptop Keyboard
 Because touchscreens lack physical keyboards essential for professional Photoshop-style shortcuts, a floating chiclet virtual keyboard was designed specifically for PhotoCraft:
@@ -54,10 +59,10 @@ Because touchscreens lack physical keyboards essential for professional Photosho
 
 ## 📥 Downloads
 
-Download the latest version from the [Releases](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/latest) section:
+Download the latest pre-built signed APK directly from this repository:
 
-* 📱 **[photocraft-pocket.apk](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/download/v0.6.0-pocket/photocraft-pocket.apk)**: Standalone installer for Android phones and tablets.
-* 📦 **[photocraft-pocket.aab](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/download/v0.6.0-pocket/photocraft-pocket.aab)**: Google Play Android App Bundle.
+* 📱 **[PhotoCraft-v0.23.1-release.apk](release/PhotoCraft-v0.23.1-release.apk)**: Latest signed standalone release installer.
+* 📦 You can also view previous builds in the [Releases](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases) section.
 
 ### System Requirements
 * **OS**: Android 8.0 (Oreo) or newer

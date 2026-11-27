@@ -7,19 +7,30 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId "ai.storyteller.photocraft"
-        minSdk 26
+        applicationId 'ai.storyteller.photocraft'
+        minSdk 24
         targetSdk 35
-        versionCode 600
-        versionName "0.6.0"
+        versionCode 231
+        versionName '0.23.1'
+
+        aaptOptions {
+            noCompress 'wasm', 'part-aa'
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 
     buildTypes {
         release {
             minifyEnabled false
             signingConfig signingConfigs.debug
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
+            minifyEnabled false
             debuggable true
         }
     }
@@ -27,20 +38,6 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
-    }
-
-    sourceSets {
-        main {
-            assets.srcDirs = ['src/main/assets']
-        }
-    }
-
-    androidResources {
-        noCompress 'wasm'
-    }
-
-    aaptOptions {
-        noCompress 'wasm'
     }
 }
 

@@ -1,17 +1,14 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#262626">
-  <meta name="description" content="PhotoCraft Pocket: professional image and photo editing on mobile">
-  <title>PhotoCraft Pocket</title>
-  <link rel="icon" href="icon-256.png" type="image/png">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-256.png">
-  <link rel="stylesheet" href="keyboard.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>PhotoCraft</title>
+  
   <style>
+    :root {
+      --bottom-offset: 0px;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -19,152 +16,2208 @@
       height: 100%;
       overflow: hidden;
       background: #262626;
-      touch-action: none;
+      position: fixed;
     }
     #photocraft_canvas {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: var(--bottom-offset);
       width: 100%;
-      height: 100%;
+      height: calc(100% - var(--bottom-offset));
       display: block;
-      outline: none;
     }
     #photocraft_loading {
       position: absolute;
       inset: 0;
       display: flex;
       flex-direction: column;
-      gap: 12px;
       align-items: center;
       justify-content: center;
-      padding: 0 20px;
+      padding: 0 16px;
       text-align: center;
       color: #b8b8b8;
-      font: 14px/1.5 system-ui, -apple-system, sans-serif;
+      font: 14px system-ui, sans-serif;
       pointer-events: none;
-      z-index: 100;
     }
-    #photocraft_loading img {
-      width: 64px;
-      height: 64px;
+    #photocraft_loading p { margin: 0 0 8px; max-width: 420px; line-height: 1.5; }
+    #photocraft_loading a { color: #e0e0e0; pointer-events: auto; }
+    #photocraft_stalled { color: #8c8c8c; visibility: hidden; animation: photocraft-stalled 0s 20s forwards; }
+    @keyframes photocraft-stalled { to { visibility: visible; } }
+    #photocraft_stopped {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+      text-align: center;
+      color: #e0e0e0;
+      background: rgba(38, 38, 38, 0.92);
+      font: 14px system-ui, sans-serif;
+      pointer-events: auto;
+    }
+    #photocraft_stopped[hidden] { display: none; }
+    #photocraft_stopped p { margin: 0 0 8px; max-width: 460px; line-height: 1.5; }
+    #photocraft_stopped a { color: #ffffff; }
+    #photocraft_stopped_detail { color: #b8b8b8; }
+
+    /* Top-Right Draggable Control Pill */
+    #control_pill {
+      position: fixed;
+      top: 6px;
+      right: 10px;
+      z-index: 999999;
+      background: rgba(18, 22, 32, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #e0e0e0;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 3px 6px;
+      font: 12px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: grab;
+    }
+    #control_pill:active {
+      cursor: grabbing;
+    }
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: #f0f0f0;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+    .pill-btn.active {
+      background: #1a73e8;
+      border-color: #4285f4;
+      color: #ffffff;
+    }
+    #dpi_badge {
+      background: #1a73e8;
+      color: #ffffff;
+      padding: 1px 5px;
+      border-radius: 8px;
+      font-size: 10px;
+    }
+
+    /* Status Toast */
+    #status_toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 1000002;
+      background: rgba(18, 22, 32, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 20px;
+      padding: 6px 16px;
+      color: #ffffff;
+      font: 12px system-ui, -apple-system, sans-serif;
+      font-weight: 500;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+    #status_toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Virtual Mouse Cursor */
+    #virtual_cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 26px;
+      height: 26px;
+      z-index: 999998;
+      pointer-events: none;
+      transform: translate(-100px, -100px);
+      transition: none;
+      display: none;
+    }
+    #virtual_cursor.active {
+      display: block;
+    }
+    #virtual_cursor svg {
+      width: 24px;
+      height: 24px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7));
+    }
+    #cursor_ripple {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #4285f4;
+      opacity: 0;
+      transform: scale(0.5);
+      pointer-events: none;
+    }
+    @keyframes ripple-anim {
+      0% { opacity: 0.9; transform: scale(0.5); }
+      100% { opacity: 0; transform: scale(1.8); }
+    }
+    .ripple-active {
+      animation: ripple-anim 0.35s ease-out forwards;
+    }
+
+    /* Virtual Touchpad Panel */
+    #touchpad_panel {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      width: 320px;
+      z-index: 999990;
+      background: rgba(18, 22, 32, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 14px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s;
     }
-    #photocraft_loading .title {
-      font-size: 18px;
+    #touchpad_panel[hidden] {
+      display: none !important;
+    }
+    #touchpad_header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: grab;
+      touch-action: none;
+    }
+    #touchpad_header:active {
+      cursor: grabbing;
+    }
+    .mode-toggle-group {
+      display: flex;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 12px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #aaa;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .mode-btn.active {
+      background: #1a73e8;
+      color: #fff;
+    }
+    .touchpad-header-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tool-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #ccc;
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .tool-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    /* Inline Touchpad Settings Popover */
+    #touchpad_settings_popover {
+      padding: 10px;
+      background: rgba(14, 17, 25, 0.96);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: #ddd;
+      display: none;
+    }
+    #touchpad_settings_popover.show {
+      display: block;
+    }
+    .popover-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .popover-row:last-child {
+      margin-bottom: 0;
+    }
+    .popover-row label {
+      font-size: 11px;
+      color: #aaa;
+      width: 95px;
+    }
+    .popover-row input[type="range"] {
+      flex: 1;
+      accent-color: #1a73e8;
+      cursor: pointer;
+    }
+    .popover-val {
+      width: 38px;
+      text-align: right;
+      font-weight: 600;
+      color: #4285f4;
+      font-size: 11px;
+    }
+
+    /* Touchpad Surface */
+    #touchpad_surface {
+      height: 145px;
+      background: rgba(10, 14, 22, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #touchpad_panel.minimized #touchpad_surface,
+    #touchpad_panel.minimized #touchpad_actions,
+    #touchpad_panel.minimized #touchpad_settings_popover {
+      display: none !important;
+    }
+    .touchpad-hints {
+      pointer-events: none;
+      opacity: 0.35;
+      color: #fff;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .touchpad-hints strong {
+      letter-spacing: 2px;
+      font-size: 12px;
+      color: #4285f4;
+    }
+
+    /* Bottom Action Bar */
+    #touchpad_actions {
+      display: flex;
+      padding: 6px;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.03);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom-left-radius: 14px;
+      border-bottom-right-radius: 14px;
+    }
+    .action-btn {
+      flex: 1;
+      padding: 7px 3px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      color: #eee;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+    .action-btn.active-amber {
+      background: #f59e0b !important;
+      border-color: #fbbf24 !important;
+      color: #000 !important;
+      font-weight: 700;
+    }
+    .action-btn.active-blue {
+      background: #1a73e8 !important;
+      border-color: #4285f4 !important;
+      color: #fff !important;
+    }
+
+    /* Docked Pocket Laptop Keyboard */
+    #keyboard_overlay {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-height: 44vh;
+      z-index: 999995;
+      background: rgba(18, 22, 32, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.7);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+    }
+    #keyboard_overlay[hidden] {
+      display: none !important;
+    }
+    #keyboard_toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      background: rgba(0, 0, 0, 0.45);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      overflow-x: auto;
+      gap: 6px;
+    }
+    .kb-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #4285f4;
+      white-space: nowrap;
+    }
+    .kb-shortcuts {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .kb-tool-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      color: #ddd;
+      padding: 3px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .kb-tool-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+    .kb-close-btn {
+      background: transparent;
+      border: none;
+      color: #aaa;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+    .kb-close-btn:hover {
+      color: #fff;
+    }
+
+    #keyboard_body {
+      display: flex;
+      flex: 1;
+      padding: 4px 6px;
+      gap: 6px;
+      overflow-y: auto;
+      align-items: stretch;
+      justify-content: center;
+    }
+    .kb-section {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .kb-qwerty {
+      flex: 1;
+      max-width: 820px;
+    }
+    .kb-nav-cluster {
+      width: 105px;
+    }
+    .kb-numpad-cluster {
+      width: 125px;
+    }
+    @media (max-width: 720px) {
+      .kb-numpad-cluster {
+        display: none !important;
+      }
+    }
+    @media (max-width: 520px) {
+      .kb-nav-cluster {
+        display: none !important;
+      }
+    }
+
+    .kb-row {
+      display: flex;
+      gap: 3px;
+      flex: 1;
+    }
+    .key {
+      flex: 1;
+      min-width: 0;
+      background: #252a38;
+      border: 1px solid #3c4458;
+      border-radius: 5px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 2px;
+      cursor: pointer;
+      position: relative;
+      touch-action: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+      transition: background 0.1s, transform 0.05s;
+    }
+    .key:active, .key.pressed {
+      background: #4285f4;
+      color: #fff;
+      transform: translateY(1px);
+    }
+    .key-sm {
+      font-size: 9px;
+    }
+    .key-fn {
+      background: #1c212e;
+      color: #94a3b8;
+      font-size: 9px;
+    }
+    .key-mod {
+      background: #1e2433;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .key-mod.latched {
+      background: #1a73e8 !important;
+      color: #fff !important;
+      border-color: #60a5fa !important;
+    }
+    .key-mod.locked {
+      background: #0d47a1 !important;
+      color: #93c5fd !important;
+      border-color: #3b82f6 !important;
+      box-shadow: inset 0 0 4px #60a5fa;
+    }
+    .led {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #475569;
+      position: absolute;
+      top: 3px;
+      right: 4px;
+    }
+    .led.on {
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+    }
+    .key-wide-12 { flex: 1.25; }
+    .key-wide-15 { flex: 1.5; }
+    .key-wide-17 { flex: 1.75; }
+    .key-wide-20 { flex: 2; }
+    .key-space { flex: 4.5; }
+
+    /* Nav cluster */
+    .nav-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      margin-bottom: 4px;
+    }
+    .nav-inverted-t {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .nav-arrow-row {
+      display: flex;
+      gap: 3px;
+      width: 100%;
+    }
+
+    /* Numpad cluster */
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      height: 100%;
+    }
+    .tall-2 {
+      grid-row: span 2;
+      height: 100%;
+    }
+    .wide-2 {
+      grid-column: span 2;
+    }
+
+    /* Modal Backdrop and Card */
+    .dpi-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000000;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .dpi-modal-backdrop[hidden] {
+      display: none !important;
+    }
+    .dpi-card {
+      background: #2b2b2b;
+      border: 1px solid #484848;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 360px;
+      color: #e0e0e0;
+      font: 14px system-ui, -apple-system, sans-serif;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      padding: 20px;
+      box-sizing: border-box;
+      animation: dpi-pop 0.18s ease-out;
+    }
+    @keyframes dpi-pop {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .dpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #3c3c3c;
+      padding-bottom: 10px;
+    }
+    .dpi-header h3 {
+      margin: 0;
+      font-size: 16px;
       font-weight: 600;
       color: #ffffff;
     }
-    #photocraft_loading .status {
-      font-size: 13px;
-      color: #9ea2b0;
+    .dpi-close-btn {
+      background: transparent;
+      border: none;
+      color: #999;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
     }
-    #photocraft_loading .err {
-      color: #ff8a7a;
-      white-space: pre-wrap;
-      max-width: 70ch;
-      pointer-events: auto;
+    .dpi-close-btn:hover {
+      color: #fff;
+    }
+    .dpi-section {
+      margin-bottom: 16px;
+    }
+    .dpi-label {
+      font-size: 12px;
+      color: #a0a0a0;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .dpi-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .dpi-preset-btn {
+      background: #383838;
+      border: 1px solid #4a4a4a;
+      border-radius: 8px;
+      color: #ddd;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .dpi-preset-btn:hover {
+      background: #444;
+      border-color: #666;
+    }
+    .dpi-preset-btn.active {
+      background: #1a73e8;
+      border-color: #4285f4;
+      color: #fff;
+      font-weight: 600;
+    }
+    .dpi-slider-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dpi-slider {
+      flex: 1;
+      accent-color: #1a73e8;
+      cursor: pointer;
+    }
+    .dpi-slider-val {
+      font-weight: 600;
+      min-width: 44px;
+      text-align: right;
+      color: #1a73e8;
+    }
+    .dpi-bottom-presets {
+      display: flex;
+      gap: 6px;
+    }
+    .dpi-bottom-btn {
+      flex: 1;
+      background: #383838;
+      border: 1px solid #4a4a4a;
+      border-radius: 8px;
+      color: #ddd;
+      padding: 6px 2px;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .dpi-bottom-btn.active {
+      background: #1a73e8;
+      border-color: #4285f4;
+      color: #fff;
+      font-weight: 600;
+    }
+    .dpi-footer {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #3c3c3c;
+    }
+    .dpi-action-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s;
+    }
+    .dpi-apply-btn {
+      background: #1a73e8;
+      color: #fff;
+    }
+    .dpi-reset-btn {
+      background: #444;
+      color: #ccc;
+    }
+    .dpi-action-btn:hover {
+      opacity: 0.9;
     }
   </style>
+
+  <script>
+    // --- DPI and Safe Area Configuration (Native Touch Coordinates Preserved) ---
+    // Initialize window.nativeDevicePixelRatio immediately so all scripts have access to it
+    window.nativeDevicePixelRatio = window.devicePixelRatio || 1;
+
+    (function() {
+      window.STORAGE_KEY_DPI = 'photocraft_dpi_scale';
+      window.STORAGE_KEY_BOTTOM = 'photocraft_bottom_offset';
+      window.VALID_UI_SCALES = [75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 150, 175, 200];
+
+      window.snapUiScale = function(scaleDecimal) {
+        const pct = Math.round(scaleDecimal * 100);
+        let closest = window.VALID_UI_SCALES[0];
+        let minDiff = 9999;
+        for (const s of window.VALID_UI_SCALES) {
+          const diff = Math.abs(s - pct);
+          if (diff < minDiff) {
+            minDiff = diff;
+            closest = s;
+          }
+        }
+        return closest;
+      };
+
+      // Read from AndroidBridge (SharedPreferences) first if available, else localStorage
+      let bridgeDpi = '';
+      let bridgeBottom = '';
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.getSavedDpiScale === 'function') {
+          bridgeDpi = window.AndroidBridge.getSavedDpiScale();
+        }
+        if (window.AndroidBridge && typeof window.AndroidBridge.getSavedBottomOffset === 'function') {
+          bridgeBottom = window.AndroidBridge.getSavedBottomOffset();
+        }
+      } catch (e) {}
+
+      let savedScale = bridgeDpi || localStorage.getItem(window.STORAGE_KEY_DPI);
+      if (!savedScale) {
+        savedScale = '0.75';
+      }
+      localStorage.setItem(window.STORAGE_KEY_DPI, savedScale);
+
+      let parsedScale = parseFloat(savedScale);
+      if (isNaN(parsedScale) || parsedScale < 0.75 || parsedScale > 2.00) {
+        parsedScale = 0.75;
+      }
+      const snappedScalePct = window.snapUiScale(parsedScale);
+      window.currentDpiScale = snappedScalePct / 100;
+
+      let savedBottom = bridgeBottom || localStorage.getItem(window.STORAGE_KEY_BOTTOM) || '0';
+      localStorage.setItem(window.STORAGE_KEY_BOTTOM, savedBottom);
+      window.currentBottomOffset = parseInt(savedBottom, 10) || 0;
+      document.documentElement.style.setProperty('--bottom-offset', window.currentBottomOffset + 'px');
+
+      // Configure PhotoCraft preferences:
+      // 1. Native interface.uiScale
+      // 2. Set performance.useGpu = true, performance.renderingMode = 'gpu'
+      try {
+        const raw = localStorage.getItem('photocraft.preferences');
+        const p = raw ? JSON.parse(raw) : {};
+        if (!p.interface) p.interface = {};
+        p.interface.uiScale = snappedScalePct.toString();
+
+        if (!p.performance) p.performance = {};
+        p.performance.useGpu = true;
+        p.performance.renderingMode = 'gpu';
+
+        localStorage.setItem('photocraft.preferences', JSON.stringify(p));
+      } catch (e) {
+        console.warn('Could not initialize photocraft.preferences:', e);
+      }
+    })();
+
+    // --- WebGL2 Hardware Sampler LOD Clamp to Mip Level 0 ---
+    // Clamps texture/sampler LOD to Mip 0 without altering texStorage2D/texSubImage2D
+    (function() {
+      const GL = window.WebGL2RenderingContext;
+      if (!GL) return;
+
+      const proto = GL.prototype;
+      const origCreateSampler = proto.createSampler;
+      const origSamplerParameterf = proto.samplerParameterf;
+      const origSamplerParameteri = proto.samplerParameteri;
+      const origTexParameteri = proto.texParameteri;
+
+      if (origCreateSampler) {
+        proto.createSampler = function() {
+          const sampler = origCreateSampler.call(this);
+          if (sampler && origSamplerParameterf) {
+            try {
+              origSamplerParameterf.call(this, sampler, this.TEXTURE_MAX_LOD, 0.0);
+            } catch (e) {}
+          }
+          return sampler;
+        };
+      }
+
+      if (origSamplerParameterf) {
+        proto.samplerParameterf = function(sampler, pname, param) {
+          if (pname === this.TEXTURE_MAX_LOD) {
+            param = Math.min(param, 0.0);
+          }
+          return origSamplerParameterf.call(this, sampler, pname, param);
+        };
+      }
+
+      if (origSamplerParameteri) {
+        proto.samplerParameteri = function(sampler, pname, param) {
+          if (pname === this.TEXTURE_MIN_FILTER) {
+            if (param === this.LINEAR_MIPMAP_LINEAR || param === this.LINEAR_MIPMAP_NEAREST) {
+              param = this.LINEAR;
+            } else if (param === this.NEAREST_MIPMAP_LINEAR || param === this.NEAREST_MIPMAP_NEAREST) {
+              param = this.NEAREST;
+            }
+          } else if (pname === this.TEXTURE_MAX_LOD) {
+            param = 0;
+          }
+          return origSamplerParameteri.call(this, sampler, pname, param);
+        };
+      }
+
+      if (origTexParameteri) {
+        proto.texParameteri = function(target, pname, param) {
+          if (pname === this.TEXTURE_MIN_FILTER) {
+            if (param === this.LINEAR_MIPMAP_LINEAR || param === this.LINEAR_MIPMAP_NEAREST) {
+              param = this.LINEAR;
+            } else if (param === this.NEAREST_MIPMAP_LINEAR || param === this.NEAREST_MIPMAP_NEAREST) {
+              param = this.NEAREST;
+            }
+          } else if (pname === this.TEXTURE_MAX_LEVEL) {
+            param = 0;
+          }
+          return origTexParameteri.call(this, target, pname, param);
+        };
+      }
+    })();
+
+    // Automatic main-thread fallback if !window.crossOriginIsolated
+    if (!window.crossOriginIsolated) {
+      console.info("window.crossOriginIsolated is false; workers & shared buffers fallback to main-thread execution.");
+    }
+  </script>
+
+  <link rel="preload" href="./app/photocraft-web_bg.wasm" as="fetch" type="application/wasm" crossorigin="anonymous">
+  <link rel="modulepreload" href="./app/photocraft-web.js">
+  <link rel="modulepreload" href="./app/snippets/eframe-d31a8450ea12dfc1/inline0.js">
+
+  <script type="module">
+    import init, * as bindings from './app/photocraft-web.js';
+    const wasm = await init({ module_or_path: './app/photocraft-web_bg.wasm' });
+    window.wasm = wasm;
+    window.wasmBindings = bindings;
+    dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+  </script>
 </head>
 <body>
   <canvas id="photocraft_canvas"></canvas>
 
-  <div id="photocraft_loading">
-    <img src="icon-256.png" alt="PhotoCraft Pocket">
-    <div class="title">PhotoCraft Pocket</div>
-    <div style="font-size: 12px; color: #9ea2b0; margin-top: -6px;">Mobile port by duplexspy</div>
-    <div style="display: flex; gap: 12px; margin-top: 4px; pointer-events: auto;">
-      <a href="https://discord.gg/xyTRSa9SK" target="_blank" style="color: #7289da; text-decoration: none; font-size: 12px; font-weight: 500;">Discord</a>
-      <span style="color: #555;">•</span>
-      <a href="https://t.me/+hAhK5AnoAvI3Y2U1" target="_blank" style="color: #29b6f6; text-decoration: none; font-size: 12px; font-weight: 500;">Telegram</a>
-      <span style="color: #555;">•</span>
-      <a href="https://github.com/duplexspy/photocraft-unofficial-mobile-port" target="_blank" style="color: #cbd5e0; text-decoration: none; font-size: 12px; font-weight: 500;">GitHub</a>
-    </div>
-    <div id="loading_status" class="status">Loading PhotoCraft engine…</div>
-    <div id="loading_substatus" class="status" style="font-size: 11px; opacity: 0.8;">Preparing WebAssembly runtime…</div>
+  <!-- Top-Right Draggable Control Pill -->
+  <div id="control_pill">
+    <button id="pill_kb_btn" class="pill-btn" title="Toggle Pocket Laptop Keyboard" type="button">⌨</button>
+    <button id="pill_mouse_btn" class="pill-btn" title="Toggle Virtual Touchpad &amp; Pointer" type="button">🖱</button>
+    <button id="pill_dpi_btn" class="pill-btn" title="DPI &amp; Safe Area Settings" type="button">
+      <span>⚙ DPI</span>
+      <span id="dpi_badge">75%</span>
+    </button>
   </div>
 
-  <script type="module">
-    import init from "./photocraft_web.js";
+  <!-- Status Toast -->
+  <div id="status_toast">🖱 Mouse Mode: Touchpad &amp; Pointer Active</div>
 
-    const setStatus = (msg) => {
-      const el = document.getElementById("loading_status");
-      if (el) el.textContent = msg;
-      console.log("[PhotoCraft-Init]", msg);
-      if (window.AndroidBridge && window.AndroidBridge.log) {
-        window.AndroidBridge.log("step", msg);
+  <!-- On-Screen Desktop Cursor -->
+  <div id="virtual_cursor">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M4 3L18 13.5L12 14.5L15.5 21L12.5 22.5L9 16L4 20.5V3Z" fill="#ffffff" stroke="#121620" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+    <div id="cursor_ripple"></div>
+  </div>
+
+  <!-- Virtual Touchpad Panel -->
+  <div id="touchpad_panel" hidden>
+    <div id="touchpad_header">
+      <div class="mode-toggle-group">
+        <button id="btn_mouse_mode" class="mode-btn active" type="button">🖱 Mouse</button>
+        <button id="btn_finger_mode" class="mode-btn" type="button">☝ Finger</button>
+      </div>
+      <div class="touchpad-header-tools">
+        <button id="tp_settings_btn" class="tool-btn" title="Touchpad Settings" type="button">⚙</button>
+        <button id="tp_minimize_btn" class="tool-btn" title="Minimize/Expand" type="button">⇅</button>
+        <button id="tp_close_btn" class="tool-btn" title="Close Touchpad" type="button">&times;</button>
+      </div>
+    </div>
+
+    <!-- Inline Touchpad Settings Popover -->
+    <div id="touchpad_settings_popover">
+      <div class="popover-row">
+        <label for="range_speed">Pointer Speed:</label>
+        <input type="range" id="range_speed" min="0.6" max="3.0" step="0.1" value="1.2">
+        <span id="val_speed" class="popover-val">1.2x</span>
+      </div>
+      <div class="popover-row">
+        <label for="range_opacity">Panel Opacity:</label>
+        <input type="range" id="range_opacity" min="35" max="100" step="5" value="84">
+        <span id="val_opacity" class="popover-val">84%</span>
+      </div>
+    </div>
+
+    <div id="touchpad_surface">
+      <div class="touchpad-hints">
+        <strong>TOUCHPAD</strong><br>
+        1-finger: move &middot; &#x270A; Drag: paint / move layer<br>
+        Tap: click &middot; 2-finger: scroll / R-click
+      </div>
+    </div>
+
+    <div id="touchpad_actions">
+      <button id="btn_action_click" class="action-btn" type="button">&#x25C0; Click</button>
+      <button id="btn_action_drag" class="action-btn" type="button">&#x270A; Drag</button>
+      <button id="btn_action_scroll" class="action-btn" type="button">&#x2195; Scroll</button>
+      <button id="btn_action_rclick" class="action-btn" type="button">R-Click</button>
+      <button id="btn_action_keys" class="action-btn" type="button">&#x2328; Keys</button>
+    </div>
+  </div>
+
+  <!-- Docked Pocket Laptop Keyboard -->
+  <div id="keyboard_overlay" hidden>
+    <div id="keyboard_toolbar">
+      <span class="kb-title">POCKET LAPTOP KEYBOARD</span>
+      <div class="kb-shortcuts">
+        <button id="kb_shortcut_mouse" class="kb-tool-btn" type="button">🖱 Mouse/Finger</button>
+        <button id="kb_shortcut_undo" class="kb-tool-btn" type="button">Undo (Ctrl+Z)</button>
+        <button id="kb_shortcut_redo" class="kb-tool-btn" type="button">Redo (Ctrl+Y)</button>
+        <button id="kb_shortcut_save" class="kb-tool-btn" type="button">Save (Ctrl+S)</button>
+        <button id="kb_shortcut_open" class="kb-tool-btn" type="button">📁 Open (Ctrl+O)</button>
+        <button id="kb_shortcut_transform" class="kb-tool-btn" type="button">Transform (Ctrl+T)</button>
+        <button id="kb_shortcut_deselect" class="kb-tool-btn" type="button">Deselect (Ctrl+D)</button>
+        <button id="kb_shortcut_fit" class="kb-tool-btn" type="button">Fit View (Ctrl+0)</button>
+        <button id="kb_shortcut_dpi" class="kb-tool-btn" type="button">⚙ DPI</button>
+      </div>
+      <button id="kb_close_btn" class="kb-close-btn" type="button">&times;</button>
+    </div>
+
+    <div id="keyboard_body">
+      <!-- 1. Main QWERTY Block -->
+      <div class="kb-section kb-qwerty">
+        <!-- Function row: Esc + F1-F12 -->
+        <div class="kb-row">
+          <button class="key key-fn" data-code="Escape" data-key="Escape">Esc</button>
+          <button class="key key-fn" data-code="F1" data-key="F1">F1</button>
+          <button class="key key-fn" data-code="F2" data-key="F2">F2</button>
+          <button class="key key-fn" data-code="F3" data-key="F3">F3</button>
+          <button class="key key-fn" data-code="F4" data-key="F4">F4</button>
+          <button class="key key-fn" data-code="F5" data-key="F5">F5</button>
+          <button class="key key-fn" data-code="F6" data-key="F6">F6</button>
+          <button class="key key-fn" data-code="F7" data-key="F7">F7</button>
+          <button class="key key-fn" data-code="F8" data-key="F8">F8</button>
+          <button class="key key-fn" data-code="F9" data-key="F9">F9</button>
+          <button class="key key-fn" data-code="F10" data-key="F10">F10</button>
+          <button class="key key-fn" data-code="F11" data-key="F11">F11</button>
+          <button class="key key-fn" data-code="F12" data-key="F12">F12</button>
+        </div>
+        <!-- Row 1: `~ 1! - 0) -_ =+ Backspace -->
+        <div class="kb-row">
+          <button class="key" data-code="Backquote" data-key="`" data-shift="~">`</button>
+          <button class="key" data-code="Digit1" data-key="1" data-shift="!">1</button>
+          <button class="key" data-code="Digit2" data-key="2" data-shift="@">2</button>
+          <button class="key" data-code="Digit3" data-key="3" data-shift="#">3</button>
+          <button class="key" data-code="Digit4" data-key="4" data-shift="$">4</button>
+          <button class="key" data-code="Digit5" data-key="5" data-shift="%">5</button>
+          <button class="key" data-code="Digit6" data-key="6" data-shift="^">6</button>
+          <button class="key" data-code="Digit7" data-key="7" data-shift="&amp;">7</button>
+          <button class="key" data-code="Digit8" data-key="8" data-shift="*">8</button>
+          <button class="key" data-code="Digit9" data-key="9" data-shift="(">9</button>
+          <button class="key" data-code="Digit0" data-key="0" data-shift=")">0</button>
+          <button class="key" data-code="Minus" data-key="-" data-shift="_">-</button>
+          <button class="key" data-code="Equal" data-key="=" data-shift="+">=</button>
+          <button class="key key-wide-15 key-repeatable" data-code="Backspace" data-key="Backspace">&#x232B;</button>
+        </div>
+        <!-- Row 2: Tab q-p [{ ]} \| -->
+        <div class="kb-row">
+          <button class="key key-wide-12" data-code="Tab" data-key="Tab">Tab &#x21E5;</button>
+          <button class="key key-char" data-code="KeyQ" data-key="q" data-shift="Q">q</button>
+          <button class="key key-char" data-code="KeyW" data-key="w" data-shift="W">w</button>
+          <button class="key key-char" data-code="KeyE" data-key="e" data-shift="E">e</button>
+          <button class="key key-char" data-code="KeyR" data-key="r" data-shift="R">r</button>
+          <button class="key key-char" data-code="KeyT" data-key="t" data-shift="T">t</button>
+          <button class="key key-char" data-code="KeyY" data-key="y" data-shift="Y">y</button>
+          <button class="key key-char" data-code="KeyU" data-key="u" data-shift="U">u</button>
+          <button class="key key-char" data-code="KeyI" data-key="i" data-shift="I">i</button>
+          <button class="key key-char" data-code="KeyO" data-key="o" data-shift="O">o</button>
+          <button class="key key-char" data-code="KeyP" data-key="p" data-shift="P">p</button>
+          <button class="key" data-code="BracketLeft" data-key="[" data-shift="{">[</button>
+          <button class="key" data-code="BracketRight" data-key="]" data-shift="}">]</button>
+          <button class="key" data-code="Backslash" data-key="\" data-shift="|">\</button>
+        </div>
+        <!-- Row 3: CapsLock a-l ;: '" Enter -->
+        <div class="kb-row">
+          <button id="key_caps_lock" class="key key-wide-15 key-mod" data-code="CapsLock" data-key="CapsLock">
+            <span>Caps</span>
+            <span class="led" id="led_caps"></span>
+          </button>
+          <button class="key key-char" data-code="KeyA" data-key="a" data-shift="A">a</button>
+          <button class="key key-char" data-code="KeyS" data-key="s" data-shift="S">s</button>
+          <button class="key key-char" data-code="KeyD" data-key="d" data-shift="D">d</button>
+          <button class="key key-char" data-code="KeyF" data-key="f" data-shift="F">f</button>
+          <button class="key key-char" data-code="KeyG" data-key="g" data-shift="G">g</button>
+          <button class="key key-char" data-code="KeyH" data-key="h" data-shift="H">h</button>
+          <button class="key key-char" data-code="KeyJ" data-key="j" data-shift="J">j</button>
+          <button class="key key-char" data-code="KeyK" data-key="k" data-shift="K">k</button>
+          <button class="key key-char" data-code="KeyL" data-key="l" data-shift="L">l</button>
+          <button class="key" data-code="Semicolon" data-key=";" data-shift=":">;</button>
+          <button class="key" data-code="Quote" data-key="'" data-shift='"'>'</button>
+          <button class="key key-wide-17 key-mod" data-code="Enter" data-key="Enter">&#x21B5; Enter</button>
+        </div>
+        <!-- Row 4: Shift z-m ,< .> /? Shift -->
+        <div class="kb-row">
+          <button class="key key-wide-17 key-mod mod-cycle" data-mod="Shift" data-code="ShiftLeft" data-key="Shift">&#x21E7; Shift</button>
+          <button class="key key-char" data-code="KeyZ" data-key="z" data-shift="Z">z</button>
+          <button class="key key-char" data-code="KeyX" data-key="x" data-shift="X">x</button>
+          <button class="key key-char" data-code="KeyC" data-key="c" data-shift="C">c</button>
+          <button class="key key-char" data-code="KeyV" data-key="v" data-shift="V">v</button>
+          <button class="key key-char" data-code="KeyB" data-key="b" data-shift="B">b</button>
+          <button class="key key-char" data-code="KeyN" data-key="n" data-shift="N">n</button>
+          <button class="key key-char" data-code="KeyM" data-key="m" data-shift="M">m</button>
+          <button class="key" data-code="Comma" data-key="," data-shift="&lt;">,</button>
+          <button class="key" data-code="Period" data-key="." data-shift="&gt;">.</button>
+          <button class="key" data-code="Slash" data-key="/" data-shift="?">/</button>
+          <button class="key key-wide-17 key-mod mod-cycle" data-mod="Shift" data-code="ShiftRight" data-key="Shift">&#x21E7; Shift</button>
+        </div>
+        <!-- Row 5: Ctrl Win Alt Space Alt Ctrl -->
+        <div class="kb-row">
+          <button class="key key-wide-12 key-mod mod-cycle" data-mod="Control" data-code="ControlLeft" data-key="Control">Ctrl</button>
+          <button class="key key-mod mod-cycle" data-mod="Meta" data-code="MetaLeft" data-key="Meta">&#x229E;</button>
+          <button class="key key-mod mod-cycle" data-mod="Alt" data-code="AltLeft" data-key="Alt">Alt</button>
+          <button class="key key-space" data-code="Space" data-key=" ">Space</button>
+          <button class="key key-mod mod-cycle" data-mod="Alt" data-code="AltRight" data-key="Alt">Alt</button>
+          <button class="key key-wide-12 key-mod mod-cycle" data-mod="Control" data-code="ControlRight" data-key="Control">Ctrl</button>
+        </div>
+      </div>
+
+      <!-- 2. Navigation & Arrow Cluster -->
+      <div class="kb-section kb-nav-cluster">
+        <div class="nav-grid-6">
+          <button class="key key-sm" data-code="Insert" data-key="Insert">Ins</button>
+          <button class="key key-sm" data-code="Home" data-key="Home">Home</button>
+          <button class="key key-sm" data-code="PageUp" data-key="PageUp">PgUp</button>
+          <button class="key key-sm key-repeatable" data-code="Delete" data-key="Delete">Del</button>
+          <button class="key key-sm" data-code="End" data-key="End">End</button>
+          <button class="key key-sm" data-code="PageDown" data-key="PageDown">PgDn</button>
+        </div>
+        <div class="nav-inverted-t">
+          <button class="key key-repeatable" data-code="ArrowUp" data-key="ArrowUp" style="width:33px;">&#x25B2;</button>
+          <div class="nav-arrow-row">
+            <button class="key key-repeatable" data-code="ArrowLeft" data-key="ArrowLeft">&#x25C4;</button>
+            <button class="key key-repeatable" data-code="ArrowDown" data-key="ArrowDown">&#x25BC;</button>
+            <button class="key key-repeatable" data-code="ArrowRight" data-key="ArrowRight">&#x25BA;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Numpad Cluster -->
+      <div class="kb-section kb-numpad-cluster">
+        <div class="numpad-grid">
+          <button id="key_num_lock" class="key key-sm key-mod" data-code="NumLock" data-key="NumLock">
+            <span>Num</span>
+            <span class="led on" id="led_num"></span>
+          </button>
+          <button class="key key-sm" data-code="NumpadDivide" data-key="/">/</button>
+          <button class="key key-sm" data-code="NumpadMultiply" data-key="*">*</button>
+          <button class="key key-sm" data-code="NumpadSubtract" data-key="-">-</button>
+
+          <button class="key" data-code="Numpad7" data-key="7">7</button>
+          <button class="key" data-code="Numpad8" data-key="8">8</button>
+          <button class="key" data-code="Numpad9" data-key="9">9</button>
+          <button class="key tall-2" data-code="NumpadAdd" data-key="+">+</button>
+
+          <button class="key" data-code="Numpad4" data-key="4">4</button>
+          <button class="key" data-code="Numpad5" data-key="5">5</button>
+          <button class="key" data-code="Numpad6" data-key="6">6</button>
+
+          <button class="key" data-code="Numpad1" data-key="1">1</button>
+          <button class="key" data-code="Numpad2" data-key="2">2</button>
+          <button class="key" data-code="Numpad3" data-key="3">3</button>
+          <button class="key tall-2 key-mod" data-code="NumpadEnter" data-key="Enter">&#x21B5;</button>
+
+          <button class="key wide-2" data-code="Numpad0" data-key="0">0</button>
+          <button class="key" data-code="NumpadDecimal" data-key=".">.</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <!-- DPI Settings Modal -->
+  <div id="dpi_modal" class="dpi-modal-backdrop" hidden>
+    <div class="dpi-card">
+      <div class="dpi-header">
+        <h3>UI Scale &amp; DPI Settings</h3>
+        <button id="dpi_close_btn" class="dpi-close-btn">&times;</button>
+      </div>
+
+      <div class="dpi-section">
+        <div class="dpi-label">
+          <span>Interface Scale</span>
+          <span id="dpi_effective_text"></span>
+        </div>
+        <div class="dpi-presets">
+          <button class="dpi-preset-btn" data-scale="0.75">75% (Compact)</button>
+          <button class="dpi-preset-btn" data-scale="0.85">85%</button>
+          <button class="dpi-preset-btn" data-scale="1.00">100% (Native)</button>
+          <button class="dpi-preset-btn" data-scale="1.25">125%</button>
+          <button class="dpi-preset-btn" data-scale="1.50">150% (Large)</button>
+          <button class="dpi-preset-btn" data-scale="1.75">175%</button>
+        </div>
+        <div class="dpi-slider-container">
+          <input type="range" id="dpi_slider" class="dpi-slider" min="75" max="200" step="5" value="75">
+          <span id="dpi_slider_val" class="dpi-slider-val">75%</span>
+        </div>
+      </div>
+
+      <div class="dpi-section">
+        <div class="dpi-label">
+          <span>Bottom Spacing (Fix Overlapping)</span>
+          <span id="bottom_offset_text">0px</span>
+        </div>
+        <div class="dpi-bottom-presets">
+          <button class="dpi-bottom-btn" data-offset="0">0px (Full)</button>
+          <button class="dpi-bottom-btn" data-offset="12">12px</button>
+          <button class="dpi-bottom-btn" data-offset="20">20px</button>
+          <button class="dpi-bottom-btn" data-offset="32">32px</button>
+        </div>
+      </div>
+
+      <div class="dpi-section">
+        <div class="dpi-label">
+          <span>WebGL2 Diagnostics</span>
+        </div>
+        <button id="dpi_diag_btn" class="dpi-action-btn dpi-reset-btn" style="width:100%;" type="button">Toggle Diagnostics Overlay</button>
+      </div>
+
+      <div class="dpi-footer">
+        <button id="dpi_reset_btn" class="dpi-action-btn dpi-reset-btn">Reset</button>
+        <button id="dpi_apply_btn" class="dpi-action-btn dpi-apply-btn">Apply &amp; Refresh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Diagnostics Toast -->
+  <div id="mobile_diag_toast" style="display:none; position:fixed; bottom:12px; left:12px; max-width:85%; background:rgba(30,30,30,0.96); color:#ff6b6b; border:1px solid #ff4444; border-radius:8px; padding:8px 12px; font:11px monospace; z-index:9999999; box-shadow:0 4px 16px rgba(0,0,0,0.7); word-break:break-all;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; border-bottom:1px solid #552222; padding-bottom:4px;">
+      <strong style="color:#ff8888;">WebGL2 Diagnostics</strong>
+      <button onclick="document.getElementById('mobile_diag_toast').style.display='none'" style="background:none; border:none; color:#bbb; font-size:14px; cursor:pointer;">&times;</button>
+    </div>
+    <div id="mobile_diag_text"></div>
+  </div>
+
+  <div id="photocraft_loading">
+    <p>Loading PhotoCraft&hellip;</p>
+    <p id="photocraft_stalled">This is taking longer than usual. If PhotoCraft doesn't start, its files may have failed to
+      download or come from a different version of this page. <a href="">Reload</a> to try again; the browser
+      console lists what failed.</p>
+  </div>
+  <div id="photocraft_stopped" hidden role="alert">
+    <p><strong>PhotoCraft stopped.</strong></p>
+    <p>Changes since the last save in this tab can't be recovered. <a href="">Reload</a> to start again.</p>
+    <p id="photocraft_stopped_detail"></p>
+  </div>
+
+  <script>
+    // --- Antigravity Control Pill, Virtual Touchpad & Pocket Laptop Keyboard Controller ---
+    (function() {
+      // DOM Elements
+      const controlPill = document.getElementById('control_pill');
+      const pillKbBtn = document.getElementById('pill_kb_btn');
+      const pillMouseBtn = document.getElementById('pill_mouse_btn');
+      const pillDpiBtn = document.getElementById('pill_dpi_btn');
+      const dpiBadge = document.getElementById('dpi_badge');
+      const statusToast = document.getElementById('status_toast');
+
+      // Virtual Cursor Elements
+      const virtualCursor = document.getElementById('virtual_cursor');
+      const cursorRipple = document.getElementById('cursor_ripple');
+
+      // Touchpad Elements
+      const touchpadPanel = document.getElementById('touchpad_panel');
+      const touchpadHeader = document.getElementById('touchpad_header');
+      const btnMouseMode = document.getElementById('btn_mouse_mode');
+      const btnFingerMode = document.getElementById('btn_finger_mode');
+      const tpSettingsBtn = document.getElementById('tp_settings_btn');
+      const tpMinimizeBtn = document.getElementById('tp_minimize_btn');
+      const tpCloseBtn = document.getElementById('tp_close_btn');
+      const tpSettingsPopover = document.getElementById('touchpad_settings_popover');
+      const rangeSpeed = document.getElementById('range_speed');
+      const valSpeed = document.getElementById('val_speed');
+      const rangeOpacity = document.getElementById('range_opacity');
+      const valOpacity = document.getElementById('val_opacity');
+      const touchpadSurface = document.getElementById('touchpad_surface');
+      const btnActionClick = document.getElementById('btn_action_click');
+      const btnActionDrag = document.getElementById('btn_action_drag');
+      const btnActionScroll = document.getElementById('btn_action_scroll');
+      const btnActionRclick = document.getElementById('btn_action_rclick');
+      const btnActionKeys = document.getElementById('btn_action_keys');
+
+      // Keyboard Elements
+      const keyboardOverlay = document.getElementById('keyboard_overlay');
+      const kbCloseBtn = document.getElementById('kb_close_btn');
+      const keyCapsLock = document.getElementById('key_caps_lock');
+      const ledCaps = document.getElementById('led_caps');
+      const keyNumLock = document.getElementById('key_num_lock');
+      const ledNum = document.getElementById('led_num');
+
+      // DPI Modal Elements
+      const modal = document.getElementById('dpi_modal');
+      const closeBtn = document.getElementById('dpi_close_btn');
+      const slider = document.getElementById('dpi_slider');
+      const sliderVal = document.getElementById('dpi_slider_val');
+      const effectiveText = document.getElementById('dpi_effective_text');
+      const presetBtns = document.querySelectorAll('.dpi-presets .dpi-preset-btn');
+      const bottomBtns = document.querySelectorAll('.dpi-bottom-presets button');
+      const bottomOffsetText = document.getElementById('bottom_offset_text');
+      const applyBtn = document.getElementById('dpi_apply_btn');
+      const resetBtn = document.getElementById('dpi_reset_btn');
+      const diagBtn = document.getElementById('dpi_diag_btn');
+
+      const canvas = document.getElementById('photocraft_canvas');
+
+      // --- State Management ---
+      const STORAGE_KEY_SPEED = 'photocraft_pointer_speed';
+      const STORAGE_KEY_OPACITY = 'photocraft_panel_opacity';
+
+      let currentScale = window.currentDpiScale || 0.75;
+      let currentOffset = window.currentBottomOffset || 0;
+      let tempScale = currentScale;
+      let tempOffset = currentOffset;
+
+      let isMouseMode = true; // Mouse Mode vs Finger Mode
+      let isDragLock = false; // Drag Lock (holds mouse button 1 down while moving)
+      let isScrollMode = false; // 1-finger scroll toggle
+      let pointerSpeed = parseFloat(localStorage.getItem(STORAGE_KEY_SPEED)) || 1.2;
+      let panelOpacity = parseInt(localStorage.getItem(STORAGE_KEY_OPACITY), 10) || 84;
+
+      // Virtual cursor coordinates (center screen initially)
+      let cursorX = window.innerWidth / 2;
+      let cursorY = window.innerHeight / 2;
+
+      // Modifiers state: 0 = Off, 1 = Latched, 2 = Locked
+      const modifiers = {
+        Control: 0,
+        Shift: 0,
+        Alt: 0,
+        Meta: 0
+      };
+      let isCapsLock = false;
+      let isNumLock = true;
+
+      // Sync initial DPI UI
+      const initPct = Math.round(currentScale * 100);
+      dpiBadge.textContent = initPct + '%';
+      slider.value = initPct;
+      sliderVal.textContent = initPct + '%';
+      updateEffectiveText(currentScale);
+      updateActivePreset(currentScale);
+      updateActiveOffset(currentOffset);
+
+      // Apply initial touchpad preferences
+      rangeSpeed.value = pointerSpeed.toFixed(1);
+      valSpeed.textContent = pointerSpeed.toFixed(1) + 'x';
+      rangeOpacity.value = panelOpacity;
+      valOpacity.textContent = panelOpacity + '%';
+      applyPanelOpacity();
+
+      function updateEffectiveText(s) {
+        const nativeDpr = window.nativeDevicePixelRatio || window.devicePixelRatio || 1;
+        const eff = (nativeDpr * s).toFixed(2);
+        effectiveText.textContent = Math.round(s * 100) + '% (DPI: ' + eff + ')';
       }
-    };
 
-    window.addEventListener("error", (ev) => {
-      console.error("[UncaughtError]", ev.message, ev.filename, ev.lineno, ev.error);
-      if (window.AndroidBridge && window.AndroidBridge.reportError) {
-        window.AndroidBridge.reportError(ev.message || "Uncaught Error", ev.error ? (ev.error.stack || String(ev.error)) : `${ev.filename}:${ev.lineno}`);
+      function updateActivePreset(s) {
+        const curPct = Math.round(s * 100);
+        presetBtns.forEach(btn => {
+          const btnPct = Math.round(parseFloat(btn.dataset.scale) * 100);
+          btn.classList.toggle('active', btnPct === curPct);
+        });
       }
-    });
 
-    window.addEventListener("unhandledrejection", (ev) => {
-      console.error("[UnhandledRejection]", ev.reason);
-      if (window.AndroidBridge && window.AndroidBridge.reportError) {
-        window.AndroidBridge.reportError("Unhandled Rejection", ev.reason ? (ev.reason.stack || String(ev.reason)) : "Promise rejected");
+      function updateActiveOffset(o) {
+        bottomOffsetText.textContent = o + 'px';
+        bottomBtns.forEach(btn => {
+          btn.classList.toggle('active', parseInt(btn.dataset.offset, 10) === o);
+        });
       }
-    });
 
-    async function launch() {
-      try {
-        setStatus("Loading WebAssembly module…");
-        const wasmUrl = new URL("photocraft_web_bg.wasm", location.href);
-        let module;
+      function applyPanelOpacity() {
+        const alpha = (panelOpacity / 100).toFixed(2);
+        touchpadPanel.style.background = 'rgba(18, 22, 32, ' + alpha + ')';
+      }
+
+      // --- Status Toast ---
+      let toastTimer = null;
+      function showToast(text) {
+        statusToast.textContent = text;
+        statusToast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          statusToast.classList.remove('show');
+        }, 2200);
+      }
+
+      // --- Cursor Position & Ripple ---
+      function updateCursorPosition(x, y) {
+        cursorX = Math.max(0, Math.min(window.innerWidth - 1, x));
+        cursorY = Math.max(0, Math.min(window.innerHeight - 1, y));
+        virtualCursor.style.transform = 'translate(' + cursorX + 'px, ' + cursorY + 'px)';
+      }
+      updateCursorPosition(cursorX, cursorY);
+
+      function triggerRipple() {
+        cursorRipple.classList.remove('ripple-active');
+        void cursorRipple.offsetWidth; // force reflow
+        cursorRipple.classList.add('ripple-active');
+      }
+
+      // --- Synthetic Event Dispatching to Canvas & Active Element ---
+      function getModifierInit() {
+        return {
+          ctrlKey: modifiers.Control > 0,
+          shiftKey: modifiers.Shift > 0,
+          altKey: modifiers.Alt > 0,
+          metaKey: modifiers.Meta > 0
+        };
+      }
+
+      function autoReleaseLatchedModifiers() {
+        let changed = false;
+        for (const k of ['Control', 'Shift', 'Alt', 'Meta']) {
+          if (modifiers[k] === 1) { // Latched
+            modifiers[k] = 0; // auto-release
+            changed = true;
+          }
+        }
+        if (changed) {
+          updateModifierUI();
+        }
+      }
+
+      function dispatchPointerEvent(type, x, y, button = 0, buttons = 0) {
+        const target = canvas || document.elementFromPoint(x, y) || window;
+        const mod = getModifierInit();
+        const init = {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          clientX: x,
+          clientY: y,
+          screenX: x,
+          screenY: y,
+          button: button,
+          buttons: buttons,
+          pointerId: 1,
+          pointerType: 'mouse',
+          isPrimary: true,
+          width: 1,
+          height: 1,
+          pressure: buttons ? 0.5 : 0,
+          ctrlKey: mod.ctrlKey,
+          shiftKey: mod.shiftKey,
+          altKey: mod.altKey,
+          metaKey: mod.metaKey
+        };
         try {
-          module = await WebAssembly.compileStreaming(fetch(wasmUrl));
-        } catch (streamErr) {
-          console.warn("compileStreaming fallback:", streamErr);
-          setStatus("Compiling WebAssembly module…");
-          const resp = await fetch(wasmUrl);
-          const bytes = await resp.arrayBuffer();
-          module = await WebAssembly.compile(bytes);
+          target.dispatchEvent(new PointerEvent(type, init));
+        } catch (e) {
+          // fallback if PointerEvent not constructable
         }
-
-        setStatus("Initializing PhotoCraft runtime…");
-        await init({ module_or_path: module });
-        module = null; // free compilation memory buffer
-
-        setStatus("Starting PhotoCraft workspace…");
-        // Remove loading overlay once app starts
-        const loading = document.getElementById("photocraft_loading");
-        if (loading) {
-          setTimeout(() => {
-            if (loading.parentNode) loading.remove();
-          }, 800);
-        }
-
-        if (window.AndroidBridge && window.AndroidBridge.onAppReady) {
-          window.AndroidBridge.onAppReady();
-        }
-      } catch (err) {
-        console.error("PhotoCraft startup error:", err);
-        const errMsg = (err && (err.stack || err.message)) ? String(err.stack || err.message) : String(err);
-        if (window.AndroidBridge && window.AndroidBridge.reportError) {
-          window.AndroidBridge.reportError(String(err), errMsg);
-        }
-        const st = document.getElementById("loading_status");
-        if (st) {
-          st.className = "err";
-          st.textContent = "PhotoCraft failed to start:\n" + errMsg;
-        }
-        const sub = document.getElementById("loading_substatus");
-        if (sub) {
-          sub.innerHTML = "<div style='display:flex;gap:10px;margin-top:14px;pointer-events:auto;'>" +
-            "<button onclick='location.reload()' style='padding:8px 18px;background:#3182ce;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;'>Retry</button>" +
-            "<button onclick='location.href=\"index.html?nosw&webgl&cpu\"' style='padding:8px 18px;background:#444;color:#eee;border:1px solid #666;border-radius:6px;cursor:pointer;'>CPU Fallback</button>" +
-            "</div>";
+        // Also dispatch standard MouseEvent
+        const mouseType = type.startsWith('pointer') ? type.substring(7) : type;
+        if (['down', 'up', 'move'].includes(mouseType)) {
+          try {
+            target.dispatchEvent(new MouseEvent('mouse' + mouseType, init));
+          } catch (e) {}
         }
       }
-    }
 
-    launch();
+      function dispatchClickAtCursor(isRight = false, isDbl = false) {
+        triggerRipple();
+        const button = isRight ? 2 : 0;
+        const buttons = isRight ? 2 : 1;
+        const target = canvas || document.elementFromPoint(cursorX, cursorY) || window;
+        const mod = getModifierInit();
+
+        dispatchPointerEvent('pointerdown', cursorX, cursorY, button, buttons);
+        dispatchPointerEvent('pointerup', cursorX, cursorY, button, 0);
+
+        const clickInit = {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          clientX: cursorX,
+          clientY: cursorY,
+          screenX: cursorX,
+          screenY: cursorY,
+          button: button,
+          buttons: 0,
+          ctrlKey: mod.ctrlKey,
+          shiftKey: mod.shiftKey,
+          altKey: mod.altKey,
+          metaKey: mod.metaKey
+        };
+
+        if (isRight) {
+          try {
+            target.dispatchEvent(new MouseEvent('contextmenu', clickInit));
+          } catch (e) {}
+        } else {
+          try {
+            target.dispatchEvent(new MouseEvent('click', clickInit));
+            if (isDbl) {
+              target.dispatchEvent(new MouseEvent('dblclick', clickInit));
+            }
+          } catch (e) {}
+        }
+
+        autoReleaseLatchedModifiers();
+      }
+
+      function dispatchWheelAtCursor(deltaX, deltaY) {
+        const target = canvas || document.elementFromPoint(cursorX, cursorY) || window;
+        const mod = getModifierInit();
+        const init = {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          clientX: cursorX,
+          clientY: cursorY,
+          screenX: cursorX,
+          screenY: cursorY,
+          deltaX: deltaX,
+          deltaY: deltaY,
+          deltaMode: WheelEvent.DOM_DELTA_PIXEL,
+          ctrlKey: mod.ctrlKey,
+          shiftKey: mod.shiftKey,
+          altKey: mod.altKey,
+          metaKey: mod.metaKey
+        };
+        try {
+          target.dispatchEvent(new WheelEvent('wheel', init));
+        } catch (e) {}
+      }
+
+      // --- Virtual Touchpad Surface Interaction ---
+      let touchState = {
+        activeTouches: new Map(),
+        startTime: 0,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastY: 0,
+        hasMoved: false,
+        tapCount: 0,
+        lastTapTime: 0,
+        tapTimer: null,
+        initialTwoFingerDist: 0,
+        lastTwoFingerMidY: 0
+      };
+
+      touchpadSurface.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          touchState.activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+        }
+
+        if (touchState.activeTouches.size === 1) {
+          const t = e.touches[0];
+          touchState.startTime = Date.now();
+          touchState.startX = t.clientX;
+          touchState.startY = t.clientY;
+          touchState.lastX = t.clientX;
+          touchState.lastY = t.clientY;
+          touchState.hasMoved = false;
+
+          if (isDragLock) {
+            dispatchPointerEvent('pointerdown', cursorX, cursorY, 0, 1);
+          }
+        } else if (touchState.activeTouches.size === 2) {
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          touchState.lastTwoFingerMidY = (t1.clientY + t2.clientY) / 2;
+          touchState.lastTwoFingerMidX = (t1.clientX + t2.clientX) / 2;
+          touchState.initialTwoFingerDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        }
+      }, { passive: false });
+
+      touchpadSurface.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (touchState.activeTouches.size === 1) {
+          const t = e.touches[0];
+          const dx = (t.clientX - touchState.lastX) * pointerSpeed;
+          const dy = (t.clientY - touchState.lastY) * pointerSpeed;
+          touchState.lastX = t.clientX;
+          touchState.lastY = t.clientY;
+
+          if (Math.hypot(t.clientX - touchState.startX, t.clientY - touchState.startY) > 4) {
+            touchState.hasMoved = true;
+          }
+
+          if (isScrollMode) {
+            dispatchWheelAtCursor(-dx * 2, dy * 2);
+          } else {
+            updateCursorPosition(cursorX + dx, cursorY + dy);
+            const buttons = isDragLock ? 1 : 0;
+            dispatchPointerEvent('pointermove', cursorX, cursorY, 0, buttons);
+          }
+        } else if (touchState.activeTouches.size === 2) {
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          const midX = (t1.clientX + t2.clientX) / 2;
+          const midY = (t1.clientY + t2.clientY) / 2;
+          const deltaY = midY - touchState.lastTwoFingerMidY;
+          const deltaX = midX - touchState.lastTwoFingerMidX;
+          touchState.lastTwoFingerMidX = midX;
+          touchState.lastTwoFingerMidY = midY;
+          touchState.hasMoved = true;
+
+          // Dispatch scrolling / zooming
+          dispatchWheelAtCursor(-deltaX * 3, -deltaY * 3);
+        }
+      }, { passive: false });
+
+      touchpadSurface.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          touchState.activeTouches.delete(t.identifier);
+        }
+
+        const elapsed = Date.now() - touchState.startTime;
+
+        if (touchState.activeTouches.size === 0) {
+          if (!touchState.hasMoved && elapsed < 280) {
+            // Tap detected
+            if (e.touches.length === 0 && e.changedTouches.length === 2) {
+              // 2-finger tap -> Right-click
+              dispatchClickAtCursor(true);
+            } else {
+              // 1-finger tap -> Left-click / Double-click
+              const now = Date.now();
+              if (now - touchState.lastTapTime < 280) {
+                // Double tap
+                if (touchState.tapTimer) clearTimeout(touchState.tapTimer);
+                dispatchClickAtCursor(false, true);
+                touchState.lastTapTime = 0;
+              } else {
+                touchState.lastTapTime = now;
+                touchState.tapTimer = setTimeout(() => {
+                  dispatchClickAtCursor(false, false);
+                }, 220);
+              }
+            }
+          }
+        }
+      }, { passive: false });
+
+      touchpadSurface.addEventListener('touchcancel', (e) => {
+        touchState.activeTouches.clear();
+      });
+
+      // --- Bottom Action Bar Handlers ---
+      btnActionClick.addEventListener('click', () => {
+        dispatchClickAtCursor(false);
+      });
+
+      btnActionDrag.addEventListener('click', () => {
+        isDragLock = !isDragLock;
+        btnActionDrag.classList.toggle('active-amber', isDragLock);
+        if (isDragLock) {
+          dispatchPointerEvent('pointerdown', cursorX, cursorY, 0, 1);
+          showToast('✊ Drag Lock Engaged (Hold & Move)');
+        } else {
+          dispatchPointerEvent('pointerup', cursorX, cursorY, 0, 0);
+          showToast('Drag Lock Released');
+        }
+      });
+
+      btnActionScroll.addEventListener('click', () => {
+        isScrollMode = !isScrollMode;
+        btnActionScroll.classList.toggle('active-blue', isScrollMode);
+        showToast(isScrollMode ? '↕ 1-Finger Scroll Active on Pad' : '↕ Normal Cursor Move Active');
+      });
+
+      btnActionRclick.addEventListener('click', () => {
+        dispatchClickAtCursor(true);
+      });
+
+      btnActionKeys.addEventListener('click', () => {
+        toggleKeyboard();
+      });
+
+      // --- Touchpad Mode Switching & Settings ---
+      function setMouseMode(enabled) {
+        isMouseMode = enabled;
+        btnMouseMode.classList.toggle('active', isMouseMode);
+        btnFingerMode.classList.toggle('active', !isMouseMode);
+        pillMouseBtn.classList.toggle('active', isMouseMode && !touchpadPanel.hasAttribute('hidden'));
+
+        if (isMouseMode) {
+          virtualCursor.classList.add('active');
+          showToast('🖱 Mouse Mode: Touchpad & Pointer Active');
+        } else {
+          virtualCursor.classList.remove('active');
+          showToast('☝ Finger Mode: Direct Touch Active');
+        }
+      }
+
+      btnMouseMode.addEventListener('click', () => setMouseMode(true));
+      btnFingerMode.addEventListener('click', () => setMouseMode(false));
+
+      tpSettingsBtn.addEventListener('click', () => {
+        tpSettingsPopover.classList.toggle('show');
+      });
+
+      rangeSpeed.addEventListener('input', () => {
+        pointerSpeed = parseFloat(rangeSpeed.value);
+        valSpeed.textContent = pointerSpeed.toFixed(1) + 'x';
+        localStorage.setItem(STORAGE_KEY_SPEED, pointerSpeed.toString());
+      });
+
+      rangeOpacity.addEventListener('input', () => {
+        panelOpacity = parseInt(rangeOpacity.value, 10);
+        valOpacity.textContent = panelOpacity + '%';
+        applyPanelOpacity();
+        localStorage.setItem(STORAGE_KEY_OPACITY, panelOpacity.toString());
+      });
+
+      tpMinimizeBtn.addEventListener('click', () => {
+        touchpadPanel.classList.toggle('minimized');
+      });
+
+      tpCloseBtn.addEventListener('click', () => {
+        touchpadPanel.setAttribute('hidden', '');
+        pillMouseBtn.classList.remove('active');
+      });
+
+      function toggleTouchpad() {
+        const isHidden = touchpadPanel.hasAttribute('hidden');
+        if (isHidden) {
+          touchpadPanel.removeAttribute('hidden');
+          pillMouseBtn.classList.add('active');
+          setMouseMode(true);
+          adjustTouchpadPositionForKeyboard();
+        } else {
+          touchpadPanel.setAttribute('hidden', '');
+          pillMouseBtn.classList.remove('active');
+        }
+      }
+
+      function adjustTouchpadPositionForKeyboard() {
+        if (!touchpadPanel.hasAttribute('hidden') && !keyboardOverlay.hasAttribute('hidden')) {
+          const kbHeight = keyboardOverlay.offsetHeight || 220;
+          touchpadPanel.style.bottom = (kbHeight + 10) + 'px';
+        } else {
+          touchpadPanel.style.bottom = '12px';
+        }
+      }
+
+      // --- Draggable Touchpad Header ---
+      let tpDrag = false, tpStartX, tpStartY, tpInitialLeft, tpInitialTop;
+      touchpadHeader.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        tpDrag = true;
+        tpStartX = e.clientX;
+        tpStartY = e.clientY;
+        const rect = touchpadPanel.getBoundingClientRect();
+        tpInitialLeft = rect.left;
+        tpInitialTop = rect.top;
+        touchpadHeader.setPointerCapture(e.pointerId);
+      });
+      touchpadHeader.addEventListener('pointermove', (e) => {
+        if (!tpDrag) return;
+        const dx = e.clientX - tpStartX;
+        const dy = e.clientY - tpStartY;
+        let newLeft = Math.max(0, Math.min(window.innerWidth - touchpadPanel.offsetWidth, tpInitialLeft + dx));
+        let newTop = Math.max(0, Math.min(window.innerHeight - touchpadPanel.offsetHeight, tpInitialTop + dy));
+        touchpadPanel.style.left = newLeft + 'px';
+        touchpadPanel.style.top = newTop + 'px';
+        touchpadPanel.style.right = 'auto';
+        touchpadPanel.style.bottom = 'auto';
+      });
+      touchpadHeader.addEventListener('pointerup', (e) => {
+        tpDrag = false;
+        try { touchpadHeader.releasePointerCapture(e.pointerId); } catch(err) {}
+      });
+
+      // --- Docked Pocket Laptop Keyboard Implementation ---
+      function toggleKeyboard() {
+        const isHidden = keyboardOverlay.hasAttribute('hidden');
+        if (isHidden) {
+          keyboardOverlay.removeAttribute('hidden');
+          pillKbBtn.classList.add('active');
+          adjustTouchpadPositionForKeyboard();
+        } else {
+          keyboardOverlay.setAttribute('hidden', '');
+          pillKbBtn.classList.remove('active');
+          adjustTouchpadPositionForKeyboard();
+        }
+      }
+
+      // pillKbBtn listener handled below in control pill section
+      kbCloseBtn.addEventListener('click', toggleKeyboard);
+
+      function updateModifierUI() {
+        const modButtons = document.querySelectorAll('.mod-cycle');
+        modButtons.forEach(btn => {
+          const modName = btn.dataset.mod;
+          const state = modifiers[modName] || 0;
+          btn.classList.toggle('latched', state === 1);
+          btn.classList.toggle('locked', state === 2);
+        });
+
+        // Update letter keys dynamic casing
+        const effectiveShift = (modifiers.Shift > 0) !== isCapsLock;
+        const charKeys = document.querySelectorAll('.key-char');
+        charKeys.forEach(k => {
+          const baseKey = k.dataset.key;
+          const shiftKey = k.dataset.shift;
+          k.textContent = effectiveShift ? shiftKey : baseKey;
+        });
+
+        // Update shifted symbols on number row
+        const symbolKeys = document.querySelectorAll('.key[data-shift]:not(.key-char)');
+        symbolKeys.forEach(k => {
+          k.textContent = (modifiers.Shift > 0) ? k.dataset.shift : k.dataset.key;
+        });
+      }
+
+      // Modifier cycling: Off (0) -> Latched (1) -> Locked (2) -> Off (0)
+      const modCycleButtons = document.querySelectorAll('.mod-cycle');
+      let modTapTimers = {};
+      modCycleButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const modName = btn.dataset.mod;
+          const cur = modifiers[modName] || 0;
+          if (cur === 0) {
+            modifiers[modName] = 1; // Latched
+          } else if (cur === 1) {
+            modifiers[modName] = 2; // Locked
+          } else {
+            modifiers[modName] = 0; // Off
+          }
+          updateModifierUI();
+        });
+      });
+
+      keyCapsLock.addEventListener('click', () => {
+        isCapsLock = !isCapsLock;
+        ledCaps.classList.toggle('on', isCapsLock);
+        updateModifierUI();
+      });
+
+      keyNumLock.addEventListener('click', () => {
+        isNumLock = !isNumLock;
+        ledNum.classList.toggle('on', isNumLock);
+      });
+
+      // Dispatch Keyboard Events
+      function dispatchKeyEvent(key, code, isDown = true) {
+        const target = document.activeElement || canvas || window;
+        const mod = getModifierInit();
+
+        // Calculate accurate keyCode
+        let keyCode = 0;
+        if (code.startsWith('Key')) keyCode = code.charCodeAt(3);
+        else if (code.startsWith('Digit')) keyCode = code.charCodeAt(5);
+        else if (code === 'Backspace') keyCode = 8;
+        else if (code === 'Tab') keyCode = 9;
+        else if (code === 'Enter' || code === 'NumpadEnter') keyCode = 13;
+        else if (code === 'Escape') keyCode = 27;
+        else if (code === 'Space') keyCode = 32;
+        else if (code === 'Delete') keyCode = 46;
+        else if (code.startsWith('Arrow')) {
+          if (code === 'ArrowLeft') keyCode = 37;
+          if (code === 'ArrowUp') keyCode = 38;
+          if (code === 'ArrowRight') keyCode = 39;
+          if (code === 'ArrowDown') keyCode = 40;
+        }
+
+        const evt = new KeyboardEvent(isDown ? 'keydown' : 'keyup', {
+          key: key,
+          code: code,
+          keyCode: keyCode,
+          which: keyCode,
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          ctrlKey: mod.ctrlKey,
+          shiftKey: mod.shiftKey,
+          altKey: mod.altKey,
+          metaKey: mod.metaKey
+        });
+
+        target.dispatchEvent(evt);
+        if (target !== window && target !== document) {
+          window.dispatchEvent(evt);
+        }
+
+        // Text input handling for active input / textarea / egui text agent
+        if (isDown && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+          if (key.length === 1 && !mod.ctrlKey && !mod.altKey && !mod.metaKey) {
+            if (typeof target.setRangeText === 'function') {
+              const start = target.selectionStart || 0;
+              const end = target.selectionEnd || 0;
+              target.setRangeText(key, start, end, 'end');
+              target.dispatchEvent(new InputEvent('input', { data: key, inputType: 'insertText', bubbles: true }));
+            }
+          } else if (code === 'Backspace') {
+            const start = target.selectionStart || 0;
+            const end = target.selectionEnd || 0;
+            if (start > 0 || end > start) {
+              const delStart = (end > start) ? start : start - 1;
+              target.setRangeText('', delStart, end, 'end');
+              target.dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward', bubbles: true }));
+            }
+          }
+        }
+      }
+
+      function sendCombo(comboKey, code, ctrl = false, shift = false, alt = false) {
+        const target = document.activeElement || canvas || window;
+        const init = {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          key: comboKey,
+          code: code,
+          ctrlKey: ctrl,
+          shiftKey: shift,
+          altKey: alt,
+          metaKey: false
+        };
+        target.dispatchEvent(new KeyboardEvent('keydown', init));
+        window.dispatchEvent(new KeyboardEvent('keydown', init));
+        setTimeout(() => {
+          target.dispatchEvent(new KeyboardEvent('keyup', init));
+          window.dispatchEvent(new KeyboardEvent('keyup', init));
+        }, 50);
+      }
+
+      // Keyboard Shortcut Toolbar bindings
+      document.getElementById('kb_shortcut_mouse').addEventListener('click', () => {
+        setMouseMode(!isMouseMode);
+      });
+      document.getElementById('kb_shortcut_undo').addEventListener('click', () => {
+        sendCombo('z', 'KeyZ', true, false, false);
+      });
+      document.getElementById('kb_shortcut_redo').addEventListener('click', () => {
+        sendCombo('y', 'KeyY', true, false, false);
+      });
+      document.getElementById('kb_shortcut_save').addEventListener('click', () => {
+        sendCombo('s', 'KeyS', true, false, false);
+      });
+      document.getElementById('kb_shortcut_open').addEventListener('click', () => {
+        sendCombo('o', 'KeyO', true, false, false);
+      });
+      document.getElementById('kb_shortcut_transform').addEventListener('click', () => {
+        sendCombo('t', 'KeyT', true, false, false);
+      });
+      document.getElementById('kb_shortcut_deselect').addEventListener('click', () => {
+        sendCombo('d', 'KeyD', true, false, false);
+      });
+      document.getElementById('kb_shortcut_fit').addEventListener('click', () => {
+        sendCombo('0', 'Digit0', true, false, false);
+      });
+      document.getElementById('kb_shortcut_dpi').addEventListener('click', () => {
+        window.openDpiModal();
+      });
+
+      // Key button click and press-and-hold repetition
+      const allKeys = document.querySelectorAll('.key:not(.mod-cycle):not(#key_caps_lock):not(#key_num_lock)');
+      allKeys.forEach(btn => {
+        let repeatTimer = null;
+        let repeatInterval = null;
+
+        function getActiveKeyChar() {
+          const code = btn.dataset.code;
+          if (btn.classList.contains('key-char')) {
+            const effShift = (modifiers.Shift > 0) !== isCapsLock;
+            return effShift ? btn.dataset.shift : btn.dataset.key;
+          }
+          if (btn.dataset.shift && modifiers.Shift > 0) {
+            return btn.dataset.shift;
+          }
+          return btn.dataset.key || btn.textContent.trim();
+        }
+
+        function triggerPress() {
+          const code = btn.dataset.code;
+          const keyChar = getActiveKeyChar();
+          dispatchKeyEvent(keyChar, code, true);
+          dispatchKeyEvent(keyChar, code, false);
+          autoReleaseLatchedModifiers();
+        }
+
+        btn.addEventListener('pointerdown', (e) => {
+          btn.classList.add('pressed');
+          triggerPress();
+
+          if (btn.classList.contains('key-repeatable')) {
+            repeatTimer = setTimeout(() => {
+              repeatInterval = setInterval(() => {
+                triggerPress();
+              }, 60);
+            }, 350);
+          }
+        });
+
+        const stopRepeat = () => {
+          btn.classList.remove('pressed');
+          if (repeatTimer) clearTimeout(repeatTimer);
+          if (repeatInterval) clearInterval(repeatInterval);
+        };
+
+        btn.addEventListener('pointerup', stopRepeat);
+        btn.addEventListener('pointercancel', stopRepeat);
+        btn.addEventListener('pointerleave', stopRepeat);
+      });
+
+      // --- Stop eframe from intercepting touches on overlays ---
+      function isolateOverlay(el) {
+        if (!el) return;
+        const events = ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup'];
+        events.forEach(evt => {
+          el.addEventListener(evt, (e) => {
+            // Stop propagation to eframe/canvas without calling preventDefault on interactive elements
+            e.stopPropagation();
+          }, { passive: false });
+        });
+      }
+
+      isolateOverlay(controlPill);
+      isolateOverlay(touchpadPanel);
+      isolateOverlay(keyboardOverlay);
+      isolateOverlay(modal);
+
+      // --- Top-Right Draggable Control Pill ---
+      let pillDragging = false;
+      let pStartX, pStartY, pInitialLeft, pInitialTop, pHasMoved = false;
+
+      controlPill.addEventListener('pointerdown', (e) => {
+        // If tapping any button inside the control pill, allow normal click propagation and do not capture pointer
+        if (e.target.closest('button')) {
+          pillDragging = false;
+          pHasMoved = false;
+          return;
+        }
+        pillDragging = false;
+        pHasMoved = false;
+        pStartX = e.clientX;
+        pStartY = e.clientY;
+        const rect = controlPill.getBoundingClientRect();
+        pInitialLeft = rect.left;
+        pInitialTop = rect.top;
+        try {
+          controlPill.setPointerCapture(e.pointerId);
+        } catch (err) {}
+      });
+
+      controlPill.addEventListener('pointermove', (e) => {
+        if (pStartX === undefined) return;
+        const dx = e.clientX - pStartX;
+        const dy = e.clientY - pStartY;
+        if (!pHasMoved && Math.hypot(dx, dy) > 10) {
+          pHasMoved = true;
+          pillDragging = true;
+        }
+        if (pillDragging) {
+          let newLeft = Math.max(4, Math.min(window.innerWidth - controlPill.offsetWidth - 4, pInitialLeft + dx));
+          let newTop = Math.max(4, Math.min(window.innerHeight - controlPill.offsetHeight - 4, pInitialTop + dy));
+          controlPill.style.left = newLeft + 'px';
+          controlPill.style.top = newTop + 'px';
+          controlPill.style.right = 'auto';
+        }
+      });
+
+      controlPill.addEventListener('pointerup', (e) => {
+        try { controlPill.releasePointerCapture(e.pointerId); } catch(err) {}
+        pStartX = undefined;
+        setTimeout(() => {
+          pillDragging = false;
+          pHasMoved = false;
+        }, 80);
+      });
+
+      pillKbBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!pillDragging) toggleKeyboard();
+      });
+
+      pillMouseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!pillDragging) toggleTouchpad();
+      });
+
+      pillDpiBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!pillDragging) window.openDpiModal();
+      });
+
+      // --- DPI Modal Logic ---
+      window.openDpiModal = function() {
+        tempScale = currentScale;
+        tempOffset = currentOffset;
+        slider.value = Math.round(tempScale * 100);
+        sliderVal.textContent = slider.value + '%';
+        updateEffectiveText(tempScale);
+        updateActivePreset(tempScale);
+        updateActiveOffset(tempOffset);
+        modal.removeAttribute('hidden');
+      };
+
+      function closeDpiModal() {
+        modal.setAttribute('hidden', '');
+      }
+
+      closeBtn.addEventListener('click', closeDpiModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeDpiModal();
+      });
+
+      slider.addEventListener('input', () => {
+        const val = parseInt(slider.value, 10);
+        sliderVal.textContent = val + '%';
+        tempScale = val / 100;
+        updateEffectiveText(tempScale);
+        updateActivePreset(tempScale);
+      });
+
+      presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tempScale = parseFloat(btn.dataset.scale);
+          const p = Math.round(tempScale * 100);
+          slider.value = p;
+          sliderVal.textContent = p + '%';
+          updateEffectiveText(tempScale);
+          updateActivePreset(tempScale);
+        });
+      });
+
+      bottomBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tempOffset = parseInt(btn.dataset.offset, 10);
+          updateActiveOffset(tempOffset);
+        });
+      });
+
+      if (diagBtn) {
+        diagBtn.addEventListener('click', () => {
+          if (window.toggleMobileDiagnostics) {
+            window.toggleMobileDiagnostics();
+          }
+        });
+      }
+
+      applyBtn.addEventListener('click', () => {
+        const snappedPct = window.snapUiScale(tempScale);
+        const snappedScale = snappedPct / 100;
+        const scaleStr = snappedScale.toFixed(2);
+        const offsetStr = tempOffset.toString();
+
+        localStorage.setItem(window.STORAGE_KEY_DPI, scaleStr);
+        localStorage.setItem(window.STORAGE_KEY_BOTTOM, offsetStr);
+        window.currentDpiScale = snappedScale;
+        window.currentBottomOffset = tempOffset;
+
+        // Persist to AndroidBridge (SharedPreferences)
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.saveDpiScale === 'function') {
+            window.AndroidBridge.saveDpiScale(scaleStr);
+          }
+          if (window.AndroidBridge && typeof window.AndroidBridge.saveBottomOffset === 'function') {
+            window.AndroidBridge.saveBottomOffset(offsetStr);
+          }
+        } catch (e) {}
+
+        // Write native interface.uiScale and preserve CPU compositor configuration
+        try {
+          const raw = localStorage.getItem('photocraft.preferences');
+          const p = raw ? JSON.parse(raw) : {};
+          if (!p.interface) p.interface = {};
+          p.interface.uiScale = snappedPct.toString();
+
+          if (!p.performance) p.performance = {};
+          p.performance.useGpu = true;
+          p.performance.renderingMode = 'gpu';
+
+          localStorage.setItem('photocraft.preferences', JSON.stringify(p));
+        } catch (e) {
+          console.warn('Could not save preferences:', e);
+        }
+
+        closeDpiModal();
+        window.location.reload();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        const defaultPct = 75;
+        const scaleStr = '0.75';
+        const offsetStr = '0';
+
+        localStorage.setItem(window.STORAGE_KEY_DPI, scaleStr);
+        localStorage.setItem(window.STORAGE_KEY_BOTTOM, offsetStr);
+        window.currentDpiScale = 0.75;
+        window.currentBottomOffset = 0;
+
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.saveDpiScale === 'function') {
+            window.AndroidBridge.saveDpiScale(scaleStr);
+          }
+          if (window.AndroidBridge && typeof window.AndroidBridge.saveBottomOffset === 'function') {
+            window.AndroidBridge.saveBottomOffset(offsetStr);
+          }
+        } catch (e) {}
+
+        try {
+          const raw = localStorage.getItem('photocraft.preferences');
+          const p = raw ? JSON.parse(raw) : {};
+          if (!p.interface) p.interface = {};
+          p.interface.uiScale = defaultPct.toString();
+
+          if (!p.performance) p.performance = {};
+          p.performance.useGpu = true;
+          p.performance.renderingMode = 'gpu';
+
+          localStorage.setItem('photocraft.preferences', JSON.stringify(p));
+        } catch (e) {
+          console.warn('Could not reset preferences:', e);
+        }
+
+        closeDpiModal();
+        window.location.reload();
+      });
+
+      // Default start: enable Mouse Mode cursor tracking
+      setMouseMode(true);
+    })();
   </script>
-  <script src="keyboard.js"></script>
 </body>
 </html>
