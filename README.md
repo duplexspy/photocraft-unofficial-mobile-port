@@ -10,10 +10,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/latest"><img src="https://img.shields.io/badge/Release-v0.23.1--pocket-blue?style=for-the-badge&logo=android" alt="Release"></a>
+  <a href="https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/latest"><img src="https://img.shields.io/github/v/release/duplexspy/photocraft-unofficial-mobile-port?style=for-the-badge&logo=android&label=Release&color=blue&cacheSeconds=300" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-green?style=for-the-badge&logo=android" alt="Android">
   <img src="https://img.shields.io/badge/Port%20By-duplexspy-purple?style=for-the-badge" alt="duplexspy">
   <img src="https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-orange?style=for-the-badge" alt="License">
+</p>
+
+<p align="center">
+  <a href="https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases"><img src="https://img.shields.io/github/downloads/duplexspy/photocraft-unofficial-mobile-port/total?style=for-the-badge&logo=github&label=Total%20Downloads&color=brightgreen&cacheSeconds=300" alt="Total Lifetime Downloads"></a>
+  <a href="https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/latest"><img src="https://img.shields.io/github/downloads/duplexspy/photocraft-unofficial-mobile-port/latest/total?style=for-the-badge&label=Latest%20Downloads&color=007ec6&cacheSeconds=300" alt="Latest Release Downloads"></a>
 </p>
 
 <p align="center">
@@ -63,6 +68,19 @@ Download the latest pre-built signed APK directly from this repository:
 
 * 📱 **[PhotoCraft-v0.23.1-release.apk](release/PhotoCraft-v0.23.1-release.apk)**: Latest signed standalone release installer.
 * 📦 You can also view previous builds in the [Releases](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases) section.
+
+### 📊 Total Lifetime Downloads (All Releases)
+
+<p>
+  <a href="https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases"><img src="https://img.shields.io/github/downloads/duplexspy/photocraft-unofficial-mobile-port/total?style=for-the-badge&logo=github&label=All%20Releases%20Total&color=brightgreen&cacheSeconds=300" alt="All Releases Lifetime Downloads"></a>
+</p>
+
+| Version | Release Tag | Package | Total Downloads |
+| :--- | :--- | :--- | :--- |
+| **Latest (Auto-Redirect)** | [`releases/latest`](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/latest) | [Open Latest Release](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/latest) | ![Latest downloads](https://img.shields.io/github/downloads/duplexspy/photocraft-unofficial-mobile-port/latest/total?style=flat-square&color=007ec6&label=latest&cacheSeconds=300) |
+| **v0.23.1** | [`v0.23.1-pocket`](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/tag/v0.23.1-pocket) | [`PhotoCraft-v0.23.1-release.apk`](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/download/v0.23.1-pocket/PhotoCraft-v0.23.1-release.apk) | ![v0.23.1 downloads](https://img.shields.io/github/downloads/duplexspy/photocraft-unofficial-mobile-port/v0.23.1-pocket/total?style=flat-square&color=blue&label=downloads&cacheSeconds=300) |
+| **v0.6.0** | [`v0.6.0-pocket`](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/tag/v0.6.0-pocket) | [`photocraft-pocket.apk`](https://github.com/duplexspy/photocraft-unofficial-mobile-port/releases/download/v0.6.0-pocket/photocraft-pocket.apk) | ![v0.6.0 downloads](https://img.shields.io/github/downloads/duplexspy/photocraft-unofficial-mobile-port/v0.6.0-pocket/total?style=flat-square&color=blue&label=downloads&cacheSeconds=300) |
+| **Lifetime Total (Every Release)** | All Tags | Combined Releases | ![Total lifetime downloads](https://img.shields.io/github/downloads/duplexspy/photocraft-unofficial-mobile-port/total?style=flat-square&color=brightgreen&label=total&cacheSeconds=300) |
 
 ### System Requirements
 * **OS**: Android 8.0 (Oreo) or newer
